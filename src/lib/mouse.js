@@ -1,15 +1,22 @@
+// @ts-check
+/**
+ * @import {MouseEventTarget,MouseCallback,Mouse, MouseEventLike} from "./mouse.js"
+ */
 // based on https://github.com/mikolalysenko/mouse-change
 
 export default mouseListen
 
 import mouse from './mouse-event.js'
 
-function mouseListen (element, callback) {
-  if (!callback) {
-    callback = element
-    element = window
+/**
+ * @type {(...args: [MouseEventTarget,MouseCallback]|[MouseCallback]|[]) => Mouse}
+ */
+function mouseListen(elementArg, callback) {
+  if(typeof elementArg === 'function') {
+    callback = elementArg;
+    elementArg = undefined;
   }
-
+  var element = elementArg || window;
   var buttonState = 0
   var x = 0
   var y = 0
@@ -21,6 +28,10 @@ function mouseListen (element, callback) {
   }
   var attached = false
 
+  /**
+   * @param {MouseEventLike} ev 
+   * @returns 
+   */
   function updateMods (ev) {
     var changed = false
     if ('altKey' in ev) {
@@ -42,6 +53,10 @@ function mouseListen (element, callback) {
     return changed
   }
 
+  /**
+   * @param {number} nextButtons
+   * @param {MouseEventLike} ev
+   */
   function handleEvent (nextButtons, ev) {
     var nextX = mouse.x(ev)
     var nextY = mouse.y(ev)
@@ -59,6 +74,9 @@ function mouseListen (element, callback) {
     }
   }
 
+  /**
+   * @param {MouseEventLike} ev 
+   */
   function clearState (ev) {
     handleEvent(0, ev)
   }
@@ -78,12 +96,18 @@ function mouseListen (element, callback) {
     }
   }
 
+  /**
+   * @param {MouseEventLike} ev 
+   */
   function handleMods (ev) {
     if (updateMods(ev)) {
       callback && callback(buttonState, x, y, mods)
     }
   }
 
+  /**
+   * @param {MouseEventLike} ev 
+   */
   function handleMouseMove (ev) {
     if (mouse.buttons(ev) === 0) {
       handleEvent(0, ev)
@@ -92,10 +116,16 @@ function mouseListen (element, callback) {
     }
   }
 
+  /**
+   * @param {MouseEventLike} ev 
+   */
   function handleMouseDown (ev) {
     handleEvent(buttonState | mouse.buttons(ev), ev)
   }
 
+  /**
+   * @param {MouseEventLike} ev 
+   */
   function handleMouseUp (ev) {
     handleEvent(buttonState & ~mouse.buttons(ev), ev)
   }
@@ -167,39 +197,22 @@ function mouseListen (element, callback) {
   // Attach listeners
   attachListeners()
 
-  var result = {
-    element: element
+  return {
+    element: element,
+    get enabled() { return attached },
+    /**
+     * @param {boolean} f
+     */
+    set enabled(f) {
+      if (f) {
+        attachListeners()
+      } else {
+        detachListeners()
+      }
+    },
+    get buttons() { return buttonState },
+    get x() { return x },
+    get y() { return y },
+    get mods() { return mods },
   }
-
-  Object.defineProperties(result, {
-    enabled: {
-      get: function () { return attached },
-      set: function (f) {
-        if (f) {
-          attachListeners()
-        } else {
-          detachListeners()
-        }
-      },
-      enumerable: true
-    },
-    buttons: {
-      get: function () { return buttonState },
-      enumerable: true
-    },
-    x: {
-      get: function () { return x },
-      enumerable: true
-    },
-    y: {
-      get: function () { return y },
-      enumerable: true
-    },
-    mods: {
-      get: function () { return mods },
-      enumerable: true
-    }
-  })
-
-  return result
 }
