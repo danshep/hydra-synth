@@ -1,7 +1,8 @@
 import generateGlsl from './generate-glsl.js'
 // const formatArguments = require('./glsl-utils.js').formatArguments
 
-var GlslSource = function (obj) {
+class GlslSource {
+constructor(obj) {
   this.transforms = []
   this.transforms.push(obj)
   this.defaultOutput = obj.defaultOutput
@@ -11,14 +12,14 @@ var GlslSource = function (obj) {
   return this
 }
 
-GlslSource.prototype.addTransform = function (obj)  {
+addTransform(obj)  {
     this.transforms.push(obj)
 }
 
-GlslSource.prototype.out = function (_output) {
+out(_output) {
   var output = _output || this.defaultOutput
- 
- // output.renderPasses(glsl)
+
+// output.renderPasses(glsl)
   if(output) try {
     var glsl = this.glsl(output)
     this.synth.currentFunctions = []
@@ -28,7 +29,7 @@ GlslSource.prototype.out = function (_output) {
   }
 }
 
-GlslSource.prototype.glsl = function () {
+glsl() {
   //var output = _output || this.defaultOutput
   var self = this
   // uniforms included in all shaders
@@ -60,8 +61,7 @@ GlslSource.prototype.glsl = function () {
   return passes
 }
 
-GlslSource.prototype.compile = function (transforms) {
-  console.log(transforms);
+compile(transforms) {
   var shaderInfo = generateGlsl(transforms, this.synth)
   var uniforms = {}
   shaderInfo.uniforms.forEach((uniform) => { uniforms[uniform.name] = uniform.value })
@@ -101,7 +101,7 @@ GlslSource.prototype.compile = function (transforms) {
     frag: frag,
     uniforms: Object.assign({}, this.defaultUniforms, uniforms)
   }
-
+}
 }
 
 export default GlslSource
