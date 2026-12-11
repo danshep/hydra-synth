@@ -60,7 +60,7 @@ function mouseListen(elementArg, callback) {
   function handleEvent (nextButtons, ev) {
     var nextX = mouse.x(ev)
     var nextY = mouse.y(ev)
-    if ('buttons' in ev) {
+    if ('buttons' in ev && ev.buttons !== undefined) {
       nextButtons = ev.buttons | 0
     }
     if (nextButtons !== buttonState ||
