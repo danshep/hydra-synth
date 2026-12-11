@@ -6,6 +6,7 @@
   "main": "./src/index.js",
   "exports": {
     ".": {
+      "types": "./dist/hydra-synth.d.ts",
       "import": "./src/hydra-synth.js",
       "require": "./dist/hydra-synth.js"
     },
@@ -18,6 +19,8 @@
   "scripts": {
     "dev-ssl": "budo ./dev/index.js --ssl --open --live --port 8000 --",
     "dev": "budo ./dev/index.js --open --live --port 8000 -- -p esmify",
+    "lint": "eslint",
+    "build-types": "tsc",
     "build": "browserify ./src/index.js -p esmify --standalone Hydra > dist/hydra-synth.js"
   },
   "repository": {
