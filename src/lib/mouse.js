@@ -5,9 +5,18 @@ export default mouseListen
 import mouse from './mouse-event.js'
 
 function mouseListen (element, callback) {
-  if (!callback) {
+  if (!callback && typeof element === 'function') {
     callback = element
-    element = window
+    element = undefined
+  }
+  var globalElement;
+  if (typeof window !== 'undefined') {
+    if (!element) {
+      element = window;
+    }
+    if (element !== window) {
+      globalElement = window;
+    }
   }
 
   var buttonState = 0
@@ -105,6 +114,9 @@ function mouseListen (element, callback) {
       return
     }
     attached = true
+    if (!element) {
+      return;
+    }
 
     element.addEventListener('mousemove', handleMouseMove)
 
@@ -123,12 +135,12 @@ function mouseListen (element, callback) {
     element.addEventListener('keydown', handleMods)
     element.addEventListener('keypress', handleMods)
 
-    if (element !== window) {
-      window.addEventListener('blur', handleBlur)
+    if (globalElement) {
+      globalElement.addEventListener('blur', handleBlur)
 
-      window.addEventListener('keyup', handleMods)
-      window.addEventListener('keydown', handleMods)
-      window.addEventListener('keypress', handleMods)
+      globalElement.addEventListener('keyup', handleMods)
+      globalElement.addEventListener('keydown', handleMods)
+      globalElement.addEventListener('keypress', handleMods)
     }
   }
 
@@ -137,6 +149,9 @@ function mouseListen (element, callback) {
       return
     }
     attached = false
+    if (!element) {
+      return;
+    }
 
     element.removeEventListener('mousemove', handleMouseMove)
 
@@ -155,12 +170,12 @@ function mouseListen (element, callback) {
     element.removeEventListener('keydown', handleMods)
     element.removeEventListener('keypress', handleMods)
 
-    if (element !== window) {
-      window.removeEventListener('blur', handleBlur)
+    if (globalElement) {
+      globalElement.removeEventListener('blur', handleBlur)
 
-      window.removeEventListener('keyup', handleMods)
-      window.removeEventListener('keydown', handleMods)
-      window.removeEventListener('keypress', handleMods)
+      globalElement.removeEventListener('keyup', handleMods)
+      globalElement.removeEventListener('keydown', handleMods)
+      globalElement.removeEventListener('keypress', handleMods)
     }
   }
 

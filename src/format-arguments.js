@@ -29,7 +29,8 @@ const ensure_decimal_dot = (val) => {
 }
 
 
-
+// @ts-check
+// @param {string} transform
 export default function formatArguments(transform, startIndex, synthContext) {
   const defaultArgs = transform.transform.inputs
   const userArgs = transform.userArgs

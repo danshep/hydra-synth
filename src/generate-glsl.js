@@ -28,7 +28,7 @@ function generateInputName(v, index) {
    return `${v}_i${index}`
 }
 
-function generateGlsl (transforms, shaderParams) {
+export function generateGlsl (transforms, shaderParams) {
   var generator = (c, uv) => ''
 
   transforms.forEach((transform,i) => {

@@ -25,14 +25,15 @@ class HydraRenderer {
     height = 720,
     numSources = 4,
     numOutputs = 4,
-    makeGlobal = true,
+    makeGlobal = typeof window !== 'undefined' ? true : false,
     autoLoop = true,
-    detectAudio = true,
-    enableStreamCapture = true,
+    detectAudio = typeof window !== 'undefined' ? true : false,
+    enableStreamCapture = typeof window !== 'undefined' ? true : false,
     canvas,
     precision,
     extendTransforms = {}, // add your own functions on init
-    debug = false // enable non-error console logging
+    debug = false, // enable non-error console logging
+    regl = null,
   } = {}) {
 
     setDebug(debug)
@@ -46,8 +47,17 @@ class HydraRenderer {
     this.renderAll = false
     this.detectAudio = detectAudio
 
-    this._initCanvas(canvas)
-
+    if(regl) {
+      this.regl = regl;
+      this.canvas = regl.canvas;
+    } else {
+      this.regl = regl({
+        canvas: this.canvas,
+        pixelRatio: 1//,
+      })
+      this._initCanvas(canvas)
+      this._initRegl()
+    }
     //global.window.test = 'hi'
     // object that contains all properties that will be made available on the global context and during local evaluation
     this.synth = {
@@ -103,7 +113,6 @@ class HydraRenderer {
 
     this.generator = undefined
 
-    this._initRegl()
     this._initOutputs(numOutputs)
     this._initSources(numSources)
     this._generateGlslTransforms()
@@ -251,19 +260,6 @@ class HydraRenderer {
   }
 
   _initRegl () {
-    this.regl = regl({
-    //  profile: true,
-      canvas: this.canvas,
-      pixelRatio: 1//,
-      // extensions: [
-      //   'oes_texture_half_float',
-      //   'oes_texture_half_float_linear'
-      // ],
-      // optionalExtensions: [
-      //   'oes_texture_float',
-      //   'oes_texture_float_linear'
-     //]
-   })
 
     // This clears the color buffer to black and the depth buffer to 1
     this.regl.clear({
@@ -449,7 +445,7 @@ class HydraRenderer {
           time: currentTime,
           mouse: this.synth.mouse,
           bpm: this.synth.bpm,
-          resolution: [this.canvas.width, this.canvas.height]
+          resolution: [this.width, this.height]
         })
       }
       if (this.isRenderingAll) {
@@ -458,13 +454,13 @@ class HydraRenderer {
           tex1: this.o[1].getCurrent(),
           tex2: this.o[2].getCurrent(),
           tex3: this.o[3].getCurrent(),
-          resolution: [this.canvas.width, this.canvas.height]
+          resolution: [this.width, this.height]
         })
       } else {
 
         this.renderFbo({
           tex0: this.output.getCurrent(),
-          resolution: [this.canvas.width, this.canvas.height]
+          resolution: [this.width, this.height]
         })
       }
       if(this.synth.afterUpdate) {

@@ -73,7 +73,7 @@ const types = {
 }
 
 */
-
+/** @type {() => import("./transformDefinitions").TransformDefinition} */
 export default () => [
   {
   name: 'noise',
