@@ -32,7 +32,8 @@ const ensure_decimal_dot = (val) => {
 
 export default function formatArguments(transform, startIndex, synthContext) {
   const defaultArgs = transform.transform.inputs
-  const userArgs = transform.userArgs
+  // make a copy of the args, we may manipulate them
+  const userArgs = [...transform.userArgs]
   const { generators } = transform.synth
   const { src } = generators // depends on synth having src() function
   return defaultArgs.map((input, index) => {
@@ -55,8 +56,19 @@ export default function formatArguments(transform, startIndex, synthContext) {
     }
 
     // if user has input something for this argument
-    if (userArgs.length > index) {
-      typedArg.value = userArgs[index]
+    if (userArgs.length > 0) {
+      var userArg = userArgs.shift();
+      if(userArg && userArg.toHydraArg) {
+        userArg = userArg.toHydraArg({type: input.type, name: input.name, ...synthContext});
+        // allow toHydraArg to map back to multiple args by returning {splat: [1,0,1]}
+        // i.e. returning an r/g/b array
+        if(userArg.splat) {
+          const splat = [...userArg.splat];
+          userArg = splat.shift();
+          userArgs.unshift(...splat)
+        }
+      }
+      typedArg.value = userArg
 
       if (typeof typedArg.value === 'function' && typedArg.value.isHydraFunction) {
         const name = typedArg.value.hydraFunctionName
@@ -70,17 +82,17 @@ export default function formatArguments(transform, startIndex, synthContext) {
       }
       // do something if a composite or transform
 
-      if (typeof userArgs[index] === 'function') {
+      if (typeof userArg === 'function') {
         // if (typedArg.vecLen > 0) { // expected input is a vector, not a scalar
         //    typedArg.value = (context, props, batchId) => (fillArrayWithDefaults(userArgs[index](props), typedArg.vecLen))
         // } else {
         typedArg.value = (context, props, batchId) => {
           try {
-            const val = userArgs[index](props)
+            const val = userArg(props)
             if (typeof val === 'number') {
               return val
             } else {
-              console.warn('function does not return a number', userArgs[index])
+              console.warn('function does not return a number', userArg)
             }
             return input.default
           } catch (e) {
@@ -91,18 +103,6 @@ export default function formatArguments(transform, startIndex, synthContext) {
         //  }
 
         typedArg.isUniform = true
-      } else if (userArgs[index].constructor === Array) {
-        //   if (typedArg.vecLen > 0) { // expected input is a vector, not a scalar
-        //     typedArg.isUniform = true
-        //     typedArg.value = fillArrayWithDefaults(typedArg.value, typedArg.vecLen)
-        //  } else {
-        //  console.log("is Array")
-        // filter out values that are not a number
-        // const filteredArray = userArgs[index].filter((val) => typeof val === 'number')
-        // typedArg.value = (context, props, batchId) => arrayUtils.getValue(filteredArray)(props)
-        typedArg.value = (context, props, batchId) => arrayUtils.getValue(userArgs[index])(props)
-        typedArg.isUniform = true
-        // }
       }
     }
 

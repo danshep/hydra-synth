@@ -15,6 +15,37 @@ var map = (num, in_min, in_max, out_min, out_max) => {
 var modulo = (n, d) => {
     return ((n % d) + d) % d;
 }
+const getValue = (arr = []) => ({time, bpm}) =>{
+  let speed = arr._speed ? arr._speed : 1
+  let smooth = arr._smooth ? arr._smooth : 0
+  let index = time * speed * (bpm / 60) + (arr._offset || 0)
+
+  if (smooth!==0) {
+    let ease = arr._ease ? arr._ease : easing['linear']
+    let _index = index - (smooth / 2)
+    // Compute the first value used for the interpolation: wrap _index inside the range [0, arr.length), then round the resulting value towards 0.
+    // Note that, during the first seconds Hydra is running, _index may assume a negative value.
+    // If we wrapped _index inside the range [0, arr.length) using the regular remainder operator, the result would be negative.
+    // Passing a negative index to an array returns undefined, which ultimately causes a number of graphical glitches.
+    // We need to use the modulo operation to prevent this.
+    let currValue = arr[Math.floor(modulo(_index, arr.length))]
+    // Compute the second value used for the interpolation, in a similar fashion to 'currValue'.
+    // The above reasoning about the choice of the modulo operation applies for 'nextValue', too.
+    let nextValue = arr[Math.floor(modulo(_index + 1, arr.length))]
+    // Compute the time parameter for the interpolation.
+    // Note that, during the first seconds Hydra is running, _index may assume a negative value.
+    // Assuming 'smooth' is positive, if we wrapped _index in the range [0, 1) using the regular remainder operator, t would become negative as a result.
+    // This would cause the final interpolation to assume values inconsistent with the later ones.
+    // E.g. [0, 1].smooth() should always generate values between 0 and 1, but the initial values would be negative.
+    // We need to use the modulo operation to prevent this.
+    let t = Math.min(modulo(_index, 1)/smooth,1)
+    return ease(t) * (nextValue - currValue) + currValue
+  }
+  else {
+    const val = arr[Math.floor(index % (arr.length))]
+    return arr[Math.floor(index % (arr.length))]
+  }
+}
 
 export default {
   init: () => {
@@ -60,37 +91,10 @@ export default {
       newArr._ease = this._ease
       return newArr
     }
+
+    Array.prototype.toHydraArg = function(args) {
+      return getValue(this);
+    }
   },
-
-  getValue: (arr = []) => ({time, bpm}) =>{
-    let speed = arr._speed ? arr._speed : 1
-    let smooth = arr._smooth ? arr._smooth : 0
-    let index = time * speed * (bpm / 60) + (arr._offset || 0)
-
-    if (smooth!==0) {
-      let ease = arr._ease ? arr._ease : easing['linear']
-      let _index = index - (smooth / 2)
-      // Compute the first value used for the interpolation: wrap _index inside the range [0, arr.length), then round the resulting value towards 0.
-      // Note that, during the first seconds Hydra is running, _index may assume a negative value.
-      // If we wrapped _index inside the range [0, arr.length) using the regular remainder operator, the result would be negative.
-      // Passing a negative index to an array returns undefined, which ultimately causes a number of graphical glitches.
-      // We need to use the modulo operation to prevent this.
-      let currValue = arr[Math.floor(modulo(_index, arr.length))]
-      // Compute the second value used for the interpolation, in a similar fashion to 'currValue'.
-      // The above reasoning about the choice of the modulo operation applies for 'nextValue', too.
-      let nextValue = arr[Math.floor(modulo(_index + 1, arr.length))]
-      // Compute the time parameter for the interpolation.
-      // Note that, during the first seconds Hydra is running, _index may assume a negative value.
-      // Assuming 'smooth' is positive, if we wrapped _index in the range [0, 1) using the regular remainder operator, t would become negative as a result.
-      // This would cause the final interpolation to assume values inconsistent with the later ones.
-      // E.g. [0, 1].smooth() should always generate values between 0 and 1, but the initial values would be negative.
-      // We need to use the modulo operation to prevent this.
-      let t = Math.min(modulo(_index, 1)/smooth,1)
-      return ease(t) * (nextValue - currValue) + currValue
-    }
-    else {
-      const val = arr[Math.floor(index % (arr.length))]
-      return arr[Math.floor(index % (arr.length))]
-    }
-  }
+  getValue
 }
