@@ -229,5 +229,39 @@ describe('compiled fragment shaders', () => {
         .add(g.solid(0.2, 0, 0.4, 1), 0.8),
       "./mixed_pipeline.glsl"
     )
-  }); 
+  });
+  test("hydraArg with constant doesn't make a uniform", () => {
+    const constantArg = () => {
+      return { toHydraArg: () => 5 }
+    }
+    const g = generator();
+    verifyGsls(  
+      g.osc(constantArg()),
+      //g.osc(5),
+      "./hydraarg_constant.glsl"
+    )
+  });
+  test("hydraArg with function return", () => {
+    const constantArg = () => {
+      return { toHydraArg: () => (() => 5) }
+    }
+    const g = generator();
+    verifyGsls(  
+      g.osc(constantArg()),
+      //g.osc(()=>5),
+      "./hydraarg_function.glsl"
+    )
+  });
+  test('hydraArg with splat', () => {
+    const g = generator();
+    const hex = (hex_string: string) => {
+      // pretend i actually parsed the hex to a string
+      return { toHydraArg: () => { return {splat: [1,0,1] } } }
+    }
+    verifyGsls(  
+      g.solid(hex("#ff00ff")),
+      //g.solid(1,0,1),
+      "./hydraarg_splat.glsl"
+    )
+  });   
 });
