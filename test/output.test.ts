@@ -8,6 +8,9 @@ import { describe, expect, test, vi, beforeAll } from 'vitest';
 import { readFileSync, writeFileSync } from 'fs';
 
 import GeneratorFactory from '../src/generator-factory';
+import arrayUtils from '../src/lib/array-utils';
+
+arrayUtils.init()
 
 const generator = function() {
   const defaultUniforms = {
@@ -108,58 +111,84 @@ describe('compiled fragment shaders', () => {
       "./nesting_deep.glsl"
     )
   });  
-});
-/*
-  {
-    name: 'nested modulation inside nested combine',
-    build: (g) =>
+  test('nested modulation inside nested combine', () => {
+    const g = generator();
+    verifyGsls(
       g
         .voronoi(10, 0.4)
         .mask(g.shape(5).modulateScale(g.osc(2), 0.4))
         .mult(g.gradient(0.2), 0.6),
-  },
-  {
-    name: 'same transform repeated (glsl function dedupe)',
-    build: (g) => g.osc().rotate(0.1).rotate(0.2).rotate(0.3),
-  },
-  {
-    name: 'same generator nested twice (uniform numbering)',
-    build: (g) => g.osc(1).blend(g.osc(2).blend(g.osc(3), 0.5), 0.25),
-  },
-  {
-    name: 'array arguments',
-    build: (g) => g.osc([10, 30, 60]),
-  },
-  {
-    name: 'array arguments with fast/smooth/offset metadata',
-    build: (g) => g.osc([10, 30, 60].fast(2).smooth(1).offset(0.3)),
-  },
-  {
-    name: 'array arguments with ease',
-    build: (g) => g.shape([3, 4, 5].ease('easeInOutCubic')),
-  },
-  {
-    name: 'array arguments with fit',
-    build: (g) => g.shape([3, 4, 5].fit(3, 9)),
-  },
-  {
-    name: 'function argument',
-    build: (g) => g.osc(({ time }: { time: number }) => 10 + time),
-  },
-  {
-    name: 'function argument returning a non-number falls back to default',
-    build: (g) => g.osc(() => 'not a number'),
-  },
-  {
-    name: 'function argument throwing falls back to default',
-    build: (g) =>
+      "./nested_combine.glsl"
+    )
+  });  
+  test('same transform repeated (glsl function dedupe)', () => {
+    const g = generator();
+    verifyGsls(
+      g.osc().rotate(0.1).rotate(0.2).rotate(0.3),
+      "./same_transform.glsl"
+    )
+  });
+  test('same generator nested twice (uniform numbering)', () => {
+    const g = generator();
+    verifyGsls(
+      g.osc(1).blend(g.osc(2).blend(g.osc(3), 0.5), 0.25),
+      "./same_generator.glsl",
+    )
+  });
+  test('array arguments', () => {
+    const g = generator();
+    verifyGsls(
+      g.osc([10, 30, 60]),
+      "./array_args.glsl"
+    )
+  });
+  test('array arguments with fast/smooth/offset metadata', () => {
+    const g = generator();
+    verifyGsls(
+      g.osc([10, 30, 60].fast(2).smooth(1).offset(0.3)),
+      "./array_args2.glsl"
+    )
+  });
+  test('array arguments with ease', () => {
+    const g = generator();
+    verifyGsls(
+      g.shape([3, 4, 5].ease('easeInOutCubic')),
+      "./array_args3.glsl"
+    )
+  });
+  test('array arguments with fit', () => {
+    const g = generator();
+    verifyGsls(
+      g.shape([3, 4, 5].fit(3, 9)),
+      "./array_args4.glsl"
+    )
+  });
+  test('function argument', () => {
+    const g = generator();
+    verifyGsls(
+      g.osc(({ time }: { time: number }) => 10 + time),
+      "./array_function.glsl"
+    )
+  });
+  test('function argument returning a non-number falls back to default', () => {
+    const g = generator();
+    verifyGsls(
+      g.osc(() => 'not a number'),
+      "./array_function_bad_arg.glsl",
+    )
+  });
+  test('function argument throwing falls back to default', () => {
+    const g = generator();
+    verifyGsls(
       g.osc(() => {
         throw new Error('user code error');
       }),
-  },
-  {
-    name: 'several dynamic uniforms across the chain',
-    build: (g) =>
+      "./array_function_throw.glsl"
+    )
+  });
+  test('several dynamic uniforms across the chain', () => {
+    const g = generator();
+    verifyGsls(
       g
         .osc(
           () => 1,
@@ -170,63 +199,35 @@ describe('compiled fragment shaders', () => {
           g.noise(() => 3),
           () => 0.4,
         ),
-  },
-  {
-    name: 'kaleid modulated by an output',
-    build: (g, ctx) => g.gradient(1).modulateKaleid(ctx.o1, 3),
-  },
-  {
-    name: 'luma-keyed layer',
-    build: (g, ctx) => g.src(ctx.s0).layer(g.osc(30).luma(0.5, 0.1)),
-  },
-  {
-    name: 'mixed coord/combineCoord/combine pipeline',
-    build: (g) =>
+      "./dynamic_uniforms.glsl"
+      )
+  });
+  test('kaleid modulated by an output', () => {
+    const g = generator();
+    const o1 = { getTexture: () => `texture:o1` };
+    verifyGsls(  
+      g.gradient(1).modulateKaleid(o1, 3),
+      "./kaleid_mod.glsl"
+    )
+  });
+  test('luma-keyed layer', () => {
+    const g = generator();
+    const s0 = { getTexture: () => `texture:s0` };
+    verifyGsls(  
+      g.src(s0).layer(g.osc(30).luma(0.5, 0.1)),
+      "./luma_layer.glsl"
+    )
+  });
+  test('mixed coord/combineCoord/combine pipeline', () => {
+    const g = generator();
+    verifyGsls(  
       g
         .voronoi(10)
         .scale(1.5)
         .modulateScale(g.osc(2), 0.5)
         .scrollX(0.1)
         .add(g.solid(0.2, 0, 0.4, 1), 0.8),
-  },  
-})
-
-// const generator() {
-//   const factory = new GeneratorFactory({
-//     defaultUniforms: { ...DEFAULT_UNIFORMS },
-//     // GlslSource.compile() only reads `precision` from the default output
-//     defaultOutput: { precision: PRECISION },
-//     changeListener: () => {},
-//   });
-
-//   for (const transform of customTransforms) {
-//     // upstream's processGlsl mutates the definition it is given; clone so
-//     // the shared test fixture stays pristine for the hydra-ts side
-//     factory.setFunction(structuredClone(transform));
-//   }
-
-//   return {
-//     generators: factory.generators,
-//     compile(chain: any) {
-//       const passes = chain.glsl();
-//       expect(passes).toHaveLength(1);
-//       return passes[0];
-//     },
-//   };
-
-// describe('compiled fragment shaders are byte-identical to hydra-synth', () => {
-//   for (const c of cases) {
-//     test(c.name, () => {
-//       const ctx = makeContext();
-//       const upstream = buildUpstream();
-//       const hydraTs = buildHydraTs();
-
-//       const upstreamPass = upstream.compile(c.build(upstream.generators, ctx));
-//       const hydraTsPass = hydraTs.compile(c.build(hydraTs.generators, ctx));
-
-//       expect(hydraTsPass.frag).toBe(upstreamPass.frag);
-//       expectEquivalentUniforms(hydraTsPass.uniforms, upstreamPass.uniforms);
-//     });
-//   }
-// });
-*/
+      "./mixed_pipeline.glsl"
+    )
+  }); 
+});
