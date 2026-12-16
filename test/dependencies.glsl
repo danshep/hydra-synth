@@ -40,10 +40,6 @@
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         st = reverseScale(st, 2.);
-         
-         vec4 c = shape(st, 4., 0.3, 0.01);
-    gl_FragColor = c;
+    gl_FragColor = shape(reverseScale(st, 2.), 4., 0.3, 0.01);
   }
   

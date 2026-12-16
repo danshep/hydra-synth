@@ -116,18 +116,16 @@
   }
 
           
+            
+          vec4 _hout_1_0(vec2 st) {
+            return noise(st, 3., 0.1);
+          }
+        
+          
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         st = rotate(st, 0.4, 0.);
-         vec2 st_c1_i0 = st;
-         
-         vec4 c1_i0 = noise(st_c1_i0, 3., 0.1);
-         st = modulate(st, c1_i0, 0.2);
-         
-         vec4 c = osc(st, 10., 0.1, 0.);
-    gl_FragColor = c;
+    gl_FragColor = osc(modulate(rotate(st, 0.4, 0.), _hout_1_0(st), 0.2), 10., 0.1, 0.);
   }
   

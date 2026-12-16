@@ -23,8 +23,6 @@
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         vec4 c = shape(st, sides0, 0.3, 0.01);
-    gl_FragColor = c;
+    gl_FragColor = shape(st, sides0, 0.3, 0.01);
   }
   

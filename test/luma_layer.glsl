@@ -43,18 +43,16 @@
   }
 
           
+            
+          vec4 _hout_1_0(vec2 st) {
+            return luma(osc(st, 30., 0.1, 0.), 0.5, 0.1);
+          }
+        
+          
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    vec2 st_c1_i0 = st;
-         
-         
-         vec4 c1_i0 = osc(st_c1_i0, 30., 0.1, 0.);
-         c1_i0 = luma(c1_i0, 0.5, 0.1);
-         
-         vec4 c = src(st, tex0);
-         c = layer(c, c1_i0);
-    gl_FragColor = c;
+    gl_FragColor = layer(src(st, tex0), _hout_1_0(st));
   }
   

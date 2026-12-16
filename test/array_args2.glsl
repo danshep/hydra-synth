@@ -22,8 +22,6 @@
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         vec4 c = osc(st, frequency0, 0.1, 0.);
-    gl_FragColor = c;
+    gl_FragColor = osc(st, frequency0, 0.1, 0.);
   }
   
