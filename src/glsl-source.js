@@ -1,9 +1,6 @@
 import generateGlsl from './generate-glsl.js'
 // const formatArguments = require('./glsl-utils.js').formatArguments
 
-// const glslTransforms = require('./glsl/composable-glsl-functions.js')
-import utilityGlsl from './glsl/utility-functions.js'
-
 var GlslSource = function (obj) {
   this.transforms = []
   this.transforms.push(obj)
@@ -22,8 +19,8 @@ GlslSource.prototype.out = function (_output) {
   var output = _output || this.defaultOutput
  
  // output.renderPasses(glsl)
-  if(output) try{
-     var glsl = this.glsl(output)
+  if(output) try {
+    var glsl = this.glsl(output)
     this.synth.currentFunctions = []
     output.render(glsl)
   } catch (error) {
@@ -64,6 +61,7 @@ GlslSource.prototype.glsl = function () {
 }
 
 GlslSource.prototype.compile = function (transforms) {
+  console.log(transforms);
   var shaderInfo = generateGlsl(transforms, this.synth)
   var uniforms = {}
   shaderInfo.uniforms.forEach((uniform) => { uniforms[uniform.name] = uniform.value })
@@ -85,16 +83,9 @@ GlslSource.prototype.compile = function (transforms) {
   varying vec2 uv;
   uniform sampler2D prevBuffer;
 
-  ${Object.values(utilityGlsl).map((transform) => {
-  //  console.log(transform.glsl)
-    return `
-            ${transform.glsl}
-          `
-  }).join('')}
-
   ${shaderInfo.glslFunctions.map((transform) => {
     return `
-            ${transform.transform.glsl}
+            ${transform.glsl}
           `
   }).join('')}
 
