@@ -1,5 +1,6 @@
 import GlslSource from './glsl-source.js'
 import glslFunctions from './glsl/glsl-functions.js'
+import utilityFunctions from './glsl/utility-functions.js'
 
 class GeneratorFactory {
   constructor ({
@@ -17,8 +18,10 @@ class GeneratorFactory {
     this.init()
   }
   init () {
-    const functions = glslFunctions()
+    var functions = utilityFunctions();
+    functions = functions.concat(glslFunctions());
     this.glslTransforms = {}
+    this.utilTransformNames = []
     this.generators = Object.entries(this.generators).reduce((prev, [method, transform]) => {
       this.changeListener({type: 'remove', synth: this, method})
       return prev
@@ -33,7 +36,7 @@ class GeneratorFactory {
 
     // add user definied transforms
     if (Array.isArray(this.extendTransforms)) {
-      functions.concat(this.extendTransforms)
+      functions = functions.concat(this.extendTransforms)
     } else if (typeof this.extendTransforms === 'object' && this.extendTransforms.type) {
       functions.push(this.extendTransforms)
     }
@@ -43,8 +46,15 @@ class GeneratorFactory {
 
  _addMethod (method, transform) {
     const self = this
+    // if dependencies aren't explicit, include all util transforms for backwards compatability
+    // or maybe this should just be the explicit list of ['_luminance','_noise','_rgbToHsv','_hsvToRgb'] ?
+    transform = {dependencies: this.utilTransformNames, ...transform}
     this.glslTransforms[method] = transform
-    if (transform.type === 'src') {
+    if (transform.type === 'util') {      
+      // we just chuck util functions straight in - we expect their glsl to be the full function,
+      // not just the content of the function.
+      if(!this.utilTransformNames.some((x) => x === transform.name)) this.utilTransformNames.push(transform.name)
+    } else if (transform.type === 'src') {
       const func = (...args) => new this.sourceClass({
         name: method,
         transform: transform,
@@ -57,7 +67,7 @@ class GeneratorFactory {
       this.generators[method] = func
       this.changeListener({type: 'add', synth: this, method})
       return func
-    } else  {
+    } else {
       this.sourceClass.prototype[method] = function (...args) {
         this.transforms.push({name: method, transform: transform, userArgs: args, synth: self})
         return this
@@ -148,6 +158,7 @@ const typeLookup = {
 // }`
 
 function processGlsl(obj) {
+  if(obj.type === 'util') return obj;
   let t = typeLookup[obj.type]
   if(t) {
     let inputs = t.args.concat(obj.inputs);

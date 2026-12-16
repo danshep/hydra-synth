@@ -31,6 +31,21 @@ function generateInputName(v, index) {
 function generateGlsl (transforms, shaderParams) {
   var generator = (c, uv) => ''
 
+  const addGlslFunction = function(synth, transform) {
+    if(!contains(transform, shaderParams.glslFunctions)) {
+      console.log(transform.name, transform.dependencies);
+      transform.dependencies.forEach((name) => {
+        const dependency = synth.glslTransforms[name];
+        if(dependency) { 
+          addGlslFunction(synth, dependency);
+        } else {
+          throw new Error("Missing dependency " + name);          
+        }
+      })
+      shaderParams.glslFunctions.push(transform);
+    }
+  }
+
   transforms.forEach((transform,i) => {
     // Accumulate uniforms to lazily add them to the output shader
     let inputs = formatArguments(transform, shaderParams.uniforms.length)
@@ -39,7 +54,8 @@ function generateGlsl (transforms, shaderParams) {
     })
 
     // Lazily generate glsl function definition
-    if(!contains(transform, shaderParams.glslFunctions)) shaderParams.glslFunctions.push(transform)
+    // TODO: grabbing the synth off the transform feels like a hack, we should have the synth in scope more directly than that
+    addGlslFunction(transform.synth, transform.transform)
 
     var prev = generator
 

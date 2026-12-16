@@ -1,14 +1,18 @@
 // functions that are only used within other functions
 
-export default {
-  _luminance: {
+export default () => [
+  {
+    name: '_luminance',
+    dependencies: [],
     type: 'util',
     glsl: `float _luminance(vec3 rgb){
       const vec3 W = vec3(0.2125, 0.7154, 0.0721);
       return dot(rgb, W);
     }`
   },
-  _noise: {
+  {
+    name: '_noise',
+    dependencies: [],
     type: 'util',
     glsl: `
     //	Simplex 3D Noise
@@ -86,9 +90,9 @@ export default {
   }
     `
   },
-
-
-  _rgbToHsv: {
+  {
+    name: '_rgbToHsv',
+    dependencies: [],
     type: 'util',
     glsl: `vec3 _rgbToHsv(vec3 c){
             vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -100,12 +104,15 @@ export default {
             return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
         }`
   },
-  _hsvToRgb: {
+  {
+    name: '_hsvToRgb',
+    dependencies: [],
     type: 'util',
     glsl: `vec3 _hsvToRgb(vec3 c){
         vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
         vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
         return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
-    }`
+    }
+`
   }
-}
+]
