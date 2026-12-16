@@ -46,9 +46,6 @@ class GeneratorFactory {
 
  _addMethod (method, transform) {
     const self = this
-    // if dependencies aren't explicit, include all util transforms for backwards compatability
-    // or maybe this should just be the explicit list of ['_luminance','_noise','_rgbToHsv','_hsvToRgb'] ?
-    transform = {dependencies: this.utilTransformNames, ...transform}
     this.glslTransforms[method] = transform
     if (transform.type === 'util') {      
       // we just chuck util functions straight in - we expect their glsl to be the full function,
@@ -158,7 +155,21 @@ const typeLookup = {
 // }`
 
 function processGlsl(obj) {
+  if(!obj.dependencies) {
+    var dependencies = [];
+    // for backwards compatability, if the transform isn't explicit about dependencies, scan the glsl for the
+    // previously defined core dependencies
+    // if dependencies aren't explicit, include all util transforms for backwards compatability
+    // or maybe this should just be the explicit list of ['_luminance','_noise','_rgbToHsv','_hsvToRgb'] ? 
+    for (const match of obj.glsl.matchAll(/_(luminance|noise|rgbToHsv|hsvToRgb)/g)) {
+      if(!dependencies.includes(match[0])) {
+        dependencies.push(match[0])
+      }
+    }
+    obj = {...obj, dependencies}
+  }
   if(obj.type === 'util') return obj;
+
   let t = typeLookup[obj.type]
   if(t) {
     let inputs = t.args.concat(obj.inputs);
