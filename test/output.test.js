@@ -232,4 +232,36 @@ describe('compiled fragment shaders', () => {
       "./mixed_pipeline.glsl"
     )
   }); 
+
+  test("using dependent methods in a setFunction", () => {
+    const defaultUniforms = {
+      time: 'sentinel:time',
+      resolution: 'sentinel:resolution',
+    }
+    const defaultOutput = { precision: 'xxx' }
+    const factory = new GeneratorFactory({
+      defaultUniforms,
+      defaultOutput,
+    })
+    factory.setFunction({
+      name: 'reverseScale',
+      type: 'coord',
+      inputs: [
+        {
+          type: 'float',
+          name: 'amount',
+          default: 0.5,
+        },
+      ],
+      dependencies: ['scale'],
+      glsl: `
+        return scale(_st, 1.0/amount, 1.0, 1.0, 0.5);
+      `
+    })
+    const g = factory.generators
+    verifyGsls(  
+      g.shape(4).reverseScale(2),
+      "./dependencies.glsl"
+    )
+  })
 });
