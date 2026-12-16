@@ -37,7 +37,7 @@ const generator = function() {
 const verifyGsls = function(output, filename) {
   const input = output.glsl()[0].frag;
   const fileUrl = new URL(filename, import.meta.url);
-  //writeFileSync(fileUrl, input);
+  writeFileSync(fileUrl, input);
   const data = readFileSync(fileUrl).toString();
   assert.strictEqual(input, data);
 }

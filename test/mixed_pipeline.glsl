@@ -71,12 +71,6 @@
 
           
             
-  vec4 solid(vec2 _st, float r, float g, float b, float a) {
-         return vec4(r, g, b, a);
-  }
-
-          
-            
   vec4 osc(vec2 _st, float frequency, float sync, float offset) {
          vec2 st = _st;
    float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
@@ -86,24 +80,28 @@
   }
 
           
+            
+          vec4 __s_2_0(vec2 st) {
+            return osc(st, 2., 0.1, 0.);
+          }
+        
+          
+            
+  vec4 solid(vec2 _st, float r, float g, float b, float a) {
+         return vec4(r, g, b, a);
+  }
+
+          
+            
+          vec4 __s_4_0(vec2 st) {
+            return solid(st, 0.2, 0., 0.4, 1.);
+          }
+        
+          
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    vec2 st_c4_i0 = st;
-         
-         vec4 c4_i0 = solid(st_c4_i0, 0.2, 0., 0.4, 1.);
-         
-         st = scrollX(st, 0.1, 0.);
-         vec2 st_c2_i0 = st;
-         
-         vec4 c2_i0 = osc(st_c2_i0, 2., 0.1, 0.);
-         st = modulateScale(st, c2_i0, 0.5, 1.);
-         
-         st = scale(st, 1.5, 1., 1., 0.5, 0.5);
-         
-         vec4 c = voronoi(st, 10., 0.3, 0.3);
-         c = add(c, c4_i0, 0.8);
-    gl_FragColor = c;
+    gl_FragColor = add(voronoi(scale(modulateScale(scrollX(st, 0.1, 0.), __s_2_0(st), 0.5, 1.), 1.5, 1., 1., 0.5, 0.5), 10., 0.3, 0.3), __s_4_0(st), 0.8);
   }
   

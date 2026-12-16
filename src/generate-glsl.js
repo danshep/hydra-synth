@@ -13,7 +13,7 @@ export default function (transforms) {
       fragColor: ''
     }
 
-    var gen = generateGlsl(transforms, shaderParams)('c', 'st')
+    var gen = generateGlsl(transforms, shaderParams, '__s')('st')
     // console.log(gen)
 
     shaderParams.fragColor = gen
@@ -28,8 +28,8 @@ function generateInputName(v, index) {
    return `${v}_i${index}`
 }
 
-function generateGlsl (transforms, shaderParams) {
-  var generator = (c, uv) => ''
+function generateGlsl (transforms, shaderParams, prefix) {
+  var generator = (uv) => '';
 
   const addGlslFunction = function(synth, transform) {
     if(!contains(transform, shaderParams.glslFunctions)) {
@@ -57,72 +57,53 @@ function generateGlsl (transforms, shaderParams) {
     // TODO: grabbing the synth off the transform feels like a hack, we should have the synth in scope more directly than that
     addGlslFunction(transform.synth, transform.transform)
 
-    var prev = generator
+    const prev = generator;
 
     if (transform.transform.type === 'src') {
-      generator = (c, uv) =>
-        `${generateInputs(inputs, shaderParams)(`${c}${i}`,uv)}
-         vec4 ${c} = ${shaderString(`${c}${i}`, uv, transform.name, inputs)};`
+      generator = (uv) => generateShaderString(transform.name, uv, inputs, shaderParams, `${prefix}_${i}`);   
     } else if (transform.transform.type === 'color') {
-      generator = (c, uv) =>
-        `${generateInputs(inputs, shaderParams)(`${c}${i}`,uv)}
-         ${prev(c,uv)}
-         ${c} = ${shaderString(`${c}${i}`, `${c}`, transform.name, inputs)};`
+      generator = (uv) => {        
+        return generateShaderString(transform.name, prev(uv), inputs, shaderParams, `${prefix}_${i}`);
+      }
     } else if (transform.transform.type === 'coord') {
-      generator = (c, uv) =>
-        `${generateInputs(inputs, shaderParams)(`${c}${i}`,uv)}
-         ${uv} = ${shaderString(`${c}${i}`, `${uv}`, transform.name, inputs)};
-         ${prev(c, uv)}`
+      generator = (uv) => {        
+        return prev(generateShaderString(transform.name, uv, inputs, shaderParams, `${prefix}_${i}`));
+      }
     } else if (transform.transform.type === 'combine') {
-      generator = (c,uv) =>
-        // combining two generated shader strings (i.e. for blend, mult, add funtions)
-        `${generateInputs(inputs, shaderParams)(`${c}${i}`,uv)}
-         ${prev(c,uv)}
-         ${c} = ${shaderString(`${c}${i}`, `${c}`, transform.name, inputs)};`
+      generator = (uv) => {        
+        return generateShaderString(transform.name, prev(uv), inputs, shaderParams, `${prefix}_${i}`);
+      }
     } else if (transform.transform.type === 'combineCoord') {
-      // combining two generated shader strings (i.e. for modulate functions)
-      generator = (c,uv) =>
-        `${generateInputs(inputs, shaderParams)(`${c}${i}`,uv)}
-         ${uv} = ${shaderString(`${c}${i}`, `${uv}`, transform.name, inputs)};
-         ${prev(c,uv)}`
-    }
-  })
-
-  return generator
-}
-
-function generateInputs(inputs, shaderParams) {
-  let generator = (c,uv) => ''
-  var prev = generator
-  inputs.forEach((input,i) => {
-    if (input.value.transforms) {
-      prev = generator
-      generator = (c, uv) => {
-        let ci =  generateInputName(c, i)
-        let uvi = generateInputName(`${uv}_${c}`, i)
-        return `vec2 ${uvi} = ${uv};${prev(c,uv)}
-         ${generateGlsl(input.value.transforms, shaderParams)(ci,uvi)}`
+      generator = (uv) => {        
+        return prev(generateShaderString(transform.name, uv, inputs, shaderParams, `${prefix}_${i}`));
       }
     }
   })
 
-  return generator
+  return generator;
 }
 
-// assembles a shader string containing the arguments and the function name, i.e. 'osc(uv, frequency)'
-function shaderString (c, uv, method, inputs) {
+function generateShaderString(method, prev, inputs, shaderParams, prefix) {
   const str = inputs.map((input, i) => {
     if (input.isUniform) {
       return input.name
     } else if (input.value && input.value.transforms) {
-      // this by definition needs to be a generator
-      // use the variable created for generator inputs in `generateInputs`
-      return generateInputName(c, i)
+      const name = `${prefix}_${i}`
+      shaderParams.glslFunctions.push({
+        name: name,
+        glsl: `
+          vec4 ${name}(vec2 st) {
+            return ${generateGlsl(input.value.transforms, shaderParams, name)('st')};
+          }
+        `
+      })
+      return `${name}(st)`
+    } else {
+      return input.value
     }
-    return input.value
   }).reduce((p, c) => `${p}, ${c}`, '')
 
-  return `${method}(${uv}${str})`
+  return `${method}(${prev}${str})`  
 }
 
 // merge two arrays and remove duplicates

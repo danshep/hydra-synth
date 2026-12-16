@@ -4,8 +4,8 @@ import utilityFunctions from './glsl/utility-functions.js'
 
 class GeneratorFactory {
   constructor ({
-      defaultUniforms,
-      defaultOutput,
+      defaultUniforms = null,
+      defaultOutput = null,
       extendTransforms = [],
       changeListener = (() => {})
     } = {}
