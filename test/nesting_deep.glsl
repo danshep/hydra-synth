@@ -8,10 +8,48 @@
   uniform sampler2D prevBuffer;
 
   
-            float _luminance(vec3 rgb){
-      const vec3 W = vec3(0.2125, 0.7154, 0.0721);
-      return dot(rgb, W);
-    }
+            
+  vec4 osc(vec2 _st, float frequency, float sync, float offset) {
+         vec2 st = _st;
+   float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
+   float g = sin((st.x+time*sync)*frequency)*0.5 + 0.5;
+   float b = sin((st.x+offset/frequency+time*sync)*frequency)*0.5  + 0.5;
+   return vec4(r, g, b, 1.0);
+  }
+
+          
+            
+  vec2 modulate(vec2 _st, vec4 _c0, float amount) {
+         //  return fract(st+(_c0.xy-0.5)*amount);
+   return _st + _c0.xy*amount;
+  }
+
+          
+            
+  vec4 diff(vec4 _c0, vec4 _c1) {
+         return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));
+  }
+
+          
+            
+  vec4 shape(vec2 _st, float sides, float radius, float smoothing) {
+         vec2 st = _st * 2. - 1.;
+   // Angle and radius from the current pixel
+   float a = atan(st.x,st.y)+3.1416;
+   float r = (2.*3.1416)/sides;
+   float d = cos(floor(.5+a/r)*r-a)*length(st);
+   return vec4(vec3(1.0-smoothstep(radius,radius + smoothing + 0.0000001,d)), 1.0);
+  }
+
+          
+            
+  vec2 repeat(vec2 _st, float repeatX, float repeatY, float offsetX, float offsetY) {
+         vec2 st = _st * vec2(repeatX, repeatY);
+   st.x += step(1., mod(st.y,2.0)) * offsetX;
+   st.y += step(1., mod(st.x,2.0)) * offsetY;
+   return fract(st);
+  }
+
           
             
     //	Simplex 3D Noise
@@ -88,67 +126,6 @@
                                   dot(p2,x2), dot(p3,x3) ) );
   }
     
-          
-            vec3 _rgbToHsv(vec3 c){
-            vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
-            vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
-            vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
-
-            float d = q.x - min(q.w, q.y);
-            float e = 1.0e-10;
-            return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
-        }
-          
-            vec3 _hsvToRgb(vec3 c){
-        vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
-        vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
-        return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
-    }
-          
-
-  
-            
-  vec4 osc(vec2 _st, float frequency, float sync, float offset) {
-         vec2 st = _st;
-   float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
-   float g = sin((st.x+time*sync)*frequency)*0.5 + 0.5;
-   float b = sin((st.x+offset/frequency+time*sync)*frequency)*0.5  + 0.5;
-   return vec4(r, g, b, 1.0);
-  }
-
-          
-            
-  vec2 modulate(vec2 _st, vec4 _c0, float amount) {
-         //  return fract(st+(_c0.xy-0.5)*amount);
-   return _st + _c0.xy*amount;
-  }
-
-          
-            
-  vec4 diff(vec4 _c0, vec4 _c1) {
-         return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));
-  }
-
-          
-            
-  vec4 shape(vec2 _st, float sides, float radius, float smoothing) {
-         vec2 st = _st * 2. - 1.;
-   // Angle and radius from the current pixel
-   float a = atan(st.x,st.y)+3.1416;
-   float r = (2.*3.1416)/sides;
-   float d = cos(floor(.5+a/r)*r-a)*length(st);
-   return vec4(vec3(1.0-smoothstep(radius,radius + smoothing + 0.0000001,d)), 1.0);
-  }
-
-          
-            
-  vec2 repeat(vec2 _st, float repeatX, float repeatY, float offsetX, float offsetY) {
-         vec2 st = _st * vec2(repeatX, repeatY);
-   st.x += step(1., mod(st.y,2.0)) * offsetX;
-   st.y += step(1., mod(st.x,2.0)) * offsetY;
-   return fract(st);
-  }
-
           
             
   vec4 noise(vec2 _st, float scale, float offset) {
