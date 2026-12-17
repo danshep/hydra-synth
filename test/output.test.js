@@ -14,7 +14,7 @@ import arrayUtils from '../src/lib/array-utils.js';
 
 arrayUtils.init()
 
-const generator = function() {
+const createFactory = function() {
   const defaultUniforms = {
     time: 'sentinel:time',
     resolution: 'sentinel:resolution',
@@ -23,8 +23,11 @@ const generator = function() {
   const factory = new GeneratorFactory({
     defaultUniforms,
     defaultOutput,
-  })
-  return factory.generators;
+  })  
+  return factory;
+}
+const generator = function() {
+  return createFactory().generators;
   // return {
   //   generators: factory.generators,
   //   compile(chain: any) {
@@ -37,7 +40,7 @@ const generator = function() {
 const verifyGsls = function(output, filename) {
   const input = output.glsl()[0].frag;
   const fileUrl = new URL(filename, import.meta.url);
-  writeFileSync(fileUrl, input);
+  //writeFileSync(fileUrl, input);
   const data = readFileSync(fileUrl).toString();
   assert.strictEqual(input, data);
 }
@@ -234,15 +237,7 @@ describe('compiled fragment shaders', () => {
   }); 
 
   test("using dependent methods in a setFunction", () => {
-    const defaultUniforms = {
-      time: 'sentinel:time',
-      resolution: 'sentinel:resolution',
-    }
-    const defaultOutput = { precision: 'xxx' }
-    const factory = new GeneratorFactory({
-      defaultUniforms,
-      defaultOutput,
-    })
+    const factory = createFactory();
     factory.setFunction({
       name: 'reverseScale',
       type: 'coord',
@@ -262,6 +257,25 @@ describe('compiled fragment shaders', () => {
     verifyGsls(  
       g.shape(4).reverseScale(2),
       "./dependencies.glsl"
+    )
+  })
+
+  test("using colorf function", () => {
+    const factory = createFactory();
+    factory.setFunction({
+      name: 'flipMerge',
+      type: 'colorf',
+      inputs: [],
+      glsl: `
+        vec4 c0 = CF(_st);
+        vec4 c1 = CF(vec2(1.0-_st.x, _st.y));
+        return (c0+c1)/2.0;
+      `
+    })
+    const g = factory.generators
+    verifyGsls(  
+      g.shape(3).rotate(0.2).flipMerge(),
+      "./colorf_flipmerge.glsl"
     )
   })
 });

@@ -100,6 +100,10 @@ const typeLookup = {
     returnType: 'vec4',
     args: [{ type: 'vec4', name: '_c0'}]
   },
+  'colorf': {
+    returnType: 'vec4',
+    args: [{ type: 'vec2', name: '_st'}]
+  },
   'combine': {
     returnType: 'vec4',
     args: [
@@ -168,14 +172,14 @@ function processGlsl(obj) {
     }
     obj = {...obj, dependencies}
   }
-  if(obj.type === 'util') return obj;
-
+  if(obj.type === 'util') {
+    return {...obj, glslFunction: obj.glsl};
+  }
   let t = typeLookup[obj.type]
   if(t) {
     let inputs = t.args.concat(obj.inputs);
     let args = inputs.map((input) => `${input.type} ${input.name}`).join(', ')
     // console.log('args are ', args)
-
     let glslFunction =
 `
   ${t.returnType} ${obj.name}(${args}) {
@@ -185,7 +189,7 @@ function processGlsl(obj) {
     // First input gets handled specially by generator
     obj.inputs = inputs.slice(1);
 
-    return Object.assign({}, obj, { glsl: glslFunction})
+    return Object.assign({}, obj, { returnType: t.returnType, argString: args, glslFunction })
   } else {
     console.warn(`type ${obj.type} not recognized`, obj, typeLookup)
   }
