@@ -7,21 +7,49 @@ import arrayUtils from './lib/array-utils.js'
 
 // converts a tree of javascript functions to a shader
 export default function (transforms) {
-    var shaderParams = {
-      uniforms: [], // list of uniforms used in shader
-      glslFunctions: [], // list of functions used in shader
-      fragColor: ''
+  var shaderParams = {
+    uniforms: [], // list of uniforms used in shader
+    glslFunctions: [], // list of functions used in shader
+    fragColor: ''
+  }
+
+  var fragColor = generateGlsl(transforms, shaderParams)('c', 'st')
+  // console.log(gen)
+
+  let uniforms = {}
+  shaderParams.uniforms.forEach((uniform) => uniforms[uniform.name] = uniform )
+  uniforms = Object.values(uniforms);
+
+  var frag = `
+  ${uniforms.map((uniform) => {
+    let type = uniform.type
+    switch (uniform.type) {
+      case 'texture':
+        type = 'sampler2D'
+        break
     }
+    return `
+      uniform ${type} ${uniform.name};`
+  }).join('')}
+  uniform float time;
+  uniform vec2 resolution;
+  varying vec2 uv;
+  uniform sampler2D prevBuffer;
 
-    var gen = generateGlsl(transforms, shaderParams)('c', 'st')
-    // console.log(gen)
+  ${shaderParams.glslFunctions.map((transform) => {
+    return `
+            ${transform.glsl}
+          `
+  }).join('')}
 
-    shaderParams.fragColor = gen
-    // remove uniforms with duplicate names
-    let uniforms = {}
-    shaderParams.uniforms.forEach((uniform) => uniforms[uniform.name] = uniform)
-    shaderParams.uniforms = Object.values(uniforms)
-    return shaderParams
+  void main () {
+    vec2 st = gl_FragCoord.xy/resolution.xy;
+
+    ${fragColor}
+    gl_FragColor = c;
+  }
+  `
+  return {frag, uniforms: uniforms.map((u) => u.value)};
 }
 
 function generateInputName(v, index) {

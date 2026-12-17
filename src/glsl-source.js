@@ -61,45 +61,15 @@ GlslSource.prototype.glsl = function () {
 }
 
 GlslSource.prototype.compile = function (transforms) {
-  console.log(transforms);
-  var shaderInfo = generateGlsl(transforms, this.synth)
-  var uniforms = {}
-  shaderInfo.uniforms.forEach((uniform) => { uniforms[uniform.name] = uniform.value })
-
-  var frag = `
-  precision ${this.defaultOutput.precision} float;
-  ${Object.values(shaderInfo.uniforms).map((uniform) => {
-    let type = uniform.type
-    switch (uniform.type) {
-      case 'texture':
-        type = 'sampler2D'
-        break
-    }
-    return `
-      uniform ${type} ${uniform.name};`
-  }).join('')}
-  uniform float time;
-  uniform vec2 resolution;
-  varying vec2 uv;
-  uniform sampler2D prevBuffer;
-
-  ${shaderInfo.glslFunctions.map((transform) => {
-    return `
-            ${transform.glsl}
-          `
-  }).join('')}
-
-  void main () {
-    vec2 st = gl_FragCoord.xy/resolution.xy;
-
-    ${shaderInfo.fragColor}
-    gl_FragColor = c;
-  }
-  `
-
+  const {frag, uniforms} = generateGlsl(transforms, this.synth)
+  //TODO: precision should be added by the output when it renders the frag,
+  // for the time being, leave this as-is in case anything is directly integrating with the
+  // compile() or glsl() function
+  const frag2 = `
+  precision ${this.defaultOutput.precision} float;${frag}`
   return {
-    frag: frag,
-    uniforms: Object.assign({}, this.defaultUniforms, uniforms)
+    frag: frag2,
+    uniforms: Object.assign({}, this.defaultUniforms, uniformValues)
   }
 
 }
