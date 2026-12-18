@@ -6,8 +6,13 @@ import utilityFunctions from './glsl/utility-functions.js'
 
 class GeneratorFactory {
   /** 
-   * @param {*} defaultUniforms 
-  **/
+   * @param {{
+   *  defaultUniforms?: any, 
+   *  defaultOutput?: any, 
+   *  extendTransforms?: SetFunctionArg[] | SetFunctionArg,
+   *  changeListener?: (obj: {type: 'add'|'remove', synth: GeneratorFactory, method: any}) => void
+   * }} params
+  */
   constructor ({
       defaultUniforms,
       defaultOutput,
@@ -23,7 +28,6 @@ class GeneratorFactory {
     this.init()
   }
   init () {
-    /** @type {Array<Parameters<GeneratorFactory['setFunction']>[0]>} */
     var functions = utilityFunctions();
     functions = functions.concat(glslFunctions());
     this.glslTransforms = {}
