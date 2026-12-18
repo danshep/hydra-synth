@@ -27,7 +27,6 @@ class GeneratorFactory {
     var functions = utilityFunctions();
     functions = functions.concat(glslFunctions());
     this.glslTransforms = {}
-    this.utilTransformNames = []
     this.generators = Object.entries(this.generators).reduce((prev, [method, transform]) => {
       this.changeListener({type: 'remove', synth: this, method})
       return prev
@@ -56,7 +55,6 @@ class GeneratorFactory {
     if (transform.type === 'util') {      
       // we just chuck util functions straight in - we expect their glsl to be the full function,
       // not just the content of the function.
-      if(!this.utilTransformNames.some((x) => x === transform.name)) this.utilTransformNames.push(transform.name)
     } else if (transform.type === 'src') {
       const func = (...args) => new this.sourceClass({
         name: method,
