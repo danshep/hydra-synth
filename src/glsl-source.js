@@ -1,7 +1,8 @@
 import generateGlsl from './generate-glsl.js'
 // const formatArguments = require('./glsl-utils.js').formatArguments
 
-var GlslSource = function (obj) {
+class GlslSource {
+constructor(obj) {
   this.transforms = []
   this.transforms.push(obj)
   this.defaultOutput = obj.defaultOutput
@@ -11,14 +12,14 @@ var GlslSource = function (obj) {
   return this
 }
 
-GlslSource.prototype.addTransform = function (obj)  {
+addTransform(obj)  {
     this.transforms.push(obj)
 }
 
-GlslSource.prototype.out = function (_output) {
+out(_output) {
   var output = _output || this.defaultOutput
- 
- // output.renderPasses(glsl)
+
+// output.renderPasses(glsl)
   if(output) try {
     var glsl = this.glsl(output)
     this.synth.currentFunctions = []
@@ -28,7 +29,7 @@ GlslSource.prototype.out = function (_output) {
   }
 }
 
-GlslSource.prototype.glsl = function () {
+glsl() {
   //var output = _output || this.defaultOutput
   var self = this
   // uniforms included in all shaders
@@ -60,18 +61,19 @@ GlslSource.prototype.glsl = function () {
   return passes
 }
 
-GlslSource.prototype.compile = function (transforms) {
+compile(transforms) {
   const {frag, uniforms} = generateGlsl(transforms, this.synth)
   //TODO: precision should be added by the output when it renders the frag,
   // for the time being, leave this as-is in case anything is directly integrating with the
   // compile() or glsl() function
   const frag2 = `
   precision ${this.defaultOutput.precision} float;${frag}`
+
   return {
     frag: frag2,
     uniforms: Object.assign({}, this.defaultUniforms, uniformValues)
   }
-
+}
 }
 
 export default GlslSource
