@@ -2,7 +2,12 @@ import GlslSource from './glsl-source.js'
 import glslFunctions from './glsl/glsl-functions.js'
 import utilityFunctions from './glsl/utility-functions.js'
 
+/** @import {SetFunctionArg} from "./generator-factory.d.ts" */
+
 class GeneratorFactory {
+  /** 
+   * @param {*} defaultUniforms 
+  **/
   constructor ({
       defaultUniforms,
       defaultOutput,
@@ -18,6 +23,7 @@ class GeneratorFactory {
     this.init()
   }
   init () {
+    /** @type {Array<Parameters<GeneratorFactory['setFunction']>[0]>} */
     var functions = utilityFunctions();
     functions = functions.concat(glslFunctions());
     this.glslTransforms = {}
@@ -42,9 +48,9 @@ class GeneratorFactory {
     }
 
     return functions.map((transform) => this.setFunction(transform))
- }
+  }
 
- _addMethod (method, transform) {
+  _addMethod (method, transform) {
     const self = this
     this.glslTransforms[method] = transform
     if (transform.type === 'util') {      
@@ -73,7 +79,7 @@ class GeneratorFactory {
     }
     return undefined
   }
-
+  /** @param {SetFunctionArg} obj **/
   setFunction(obj) {
     var processedGlsl = processGlsl(obj)
     if(processedGlsl) this._addMethod(obj.name, processedGlsl)

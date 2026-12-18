@@ -1,5 +1,6 @@
 // functions that are only used within other functions
 
+/** @type {() => import("../generator-factory.d.ts").SetFunctionArg[]} */
 export default () => [
   {
     name: '_luminance',
