@@ -3,7 +3,7 @@ import glslFunctions from './glsl/glsl-functions.js'
 import utilityFunctions from './glsl/utility-functions.js'
 
 /** 
- * @import {SetFunctionArg, GlslTransform, GeneratorFactoryArgs, GlslSourceGenerator, GlslTransformFunction} from './types.js'
+ * @import {SetFunctionArg, GlslTransform, GeneratorFactoryArgs, GlslSourceGenerator, GlslTransformFunction, InputType} from './types.js'
  * @import Output from './output.js'
  */
 class GeneratorFactory {
@@ -115,6 +115,7 @@ function markAsHydraFunction (func, name) {
   func.hydraFunctionName = name
 }
 
+/** @type {Record<string,{returnType: string, args: InputType[]}>} */
 const typeLookup = {
   'src': {
     returnType: 'vec4',
