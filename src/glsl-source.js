@@ -71,7 +71,7 @@ compile(transforms) {
 
   return {
     frag: frag2,
-    uniforms: Object.assign({}, this.defaultUniforms, uniformValues)
+    uniforms: Object.assign({}, this.defaultUniforms, uniforms)
   }
 }
 }
