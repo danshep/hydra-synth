@@ -2,34 +2,47 @@ import GlslSource from './glsl-source.js'
 import glslFunctions from './glsl/glsl-functions.js'
 import utilityFunctions from './glsl/utility-functions.js'
 
-/** @import {SetFunctionArg} from "./generator-factory.d.ts" */
-
+/** 
+ * @import {SetFunctionArg, GlslTransform, GeneratorFactoryArgs, GlslSourceGenerator, GlslTransformFunction} from './types.js'
+ * @import Output from './output.js'
+ */
 class GeneratorFactory {
+  /** @type {Output} defaultOutput */
+  defaultOutput;
+  /** @type {any} */
+  defaultUniforms;
+  /** @type {(obj: {type: 'add'|'remove', synth: GeneratorFactory, method: any}) => void} */
+  changeListener;
+  /** @type {SetFunctionArg[]} */
+  extendTransforms;
+  /** @type {Record<string,GlslTransform>} */
+  glslTransforms;
+  /** @type {Record<string,GlslSourceGenerator>} */
+  generators;
+  /** @type {!typeof GlslSource} */
+  // @ts-expect-error initialized by init() rather than constructor
+  sourceClass;
+
   /** 
-   * @param {{
-   *  defaultUniforms?: any, 
-   *  defaultOutput?: any, 
-   *  extendTransforms?: SetFunctionArg[] | SetFunctionArg,
-   *  changeListener?: (obj: {type: 'add'|'remove', synth: GeneratorFactory, method: any}) => void
-   * }} params
-  */
-  constructor ({
-      defaultUniforms,
-      defaultOutput,
-      extendTransforms = [],
-      changeListener = (() => {})
-    } = {}
-    ) {
+   * @param {GeneratorFactoryArgs} param
+   */
+  constructor ({defaultOutput, defaultUniforms, extendTransforms, changeListener}) {
     this.defaultOutput = defaultOutput
     this.defaultUniforms = defaultUniforms
-    this.changeListener = changeListener
-    this.extendTransforms = extendTransforms
+    this.changeListener = changeListener || (() => {})
+    if (Array.isArray(extendTransforms)) {
+      this.extendTransforms = extendTransforms;
+    } else if (typeof extendTransforms === 'object' && extendTransforms.type) {
+      this.extendTransforms = [extendTransforms];
+    } else {
+      this.extendTransforms = []
+    }
     this.generators = {}
+    this.glslTransforms = {}
     this.init()
   }
   init () {
-    var functions = utilityFunctions();
-    functions = functions.concat(glslFunctions());
+    var functions = utilityFunctions().concat(glslFunctions());
     this.glslTransforms = {}
     this.generators = Object.entries(this.generators).reduce((prev, [method, transform]) => {
       this.changeListener({type: 'remove', synth: this, method})
@@ -41,8 +54,6 @@ class GeneratorFactory {
       }
     })()
 
-    
-
     // add user definied transforms
     if (Array.isArray(this.extendTransforms)) {
       functions = functions.concat(this.extendTransforms)
@@ -53,31 +64,36 @@ class GeneratorFactory {
     return functions.map((transform) => this.setFunction(transform))
   }
 
+  /**
+   * @param {string} method 
+   * @param {GlslTransform} transform 
+   */
   _addMethod (method, transform) {
-    const self = this
     this.glslTransforms[method] = transform
-    if (transform.type === 'util') {      
-      // we just chuck util functions straight in - we expect their glsl to be the full function,
-      // not just the content of the function.
-    } else if (transform.type === 'src') {
+    // we just chuck util functions straight in - we expect their glsl to be the full function,
+    // not just the content of the function.
+    if (transform.type === 'util') return;
+
+    const transform_args = {name: method, transform: transform, synth: this};
+    if (transform.type === 'src') {
+      /** @type GlslSourceGenerator */
       const func = (...args) => new this.sourceClass({
-        name: method,
-        transform: transform,
+        ...transform_args,
         userArgs: args,
         defaultOutput: this.defaultOutput,
         defaultUniforms: this.defaultUniforms,
-        synth: self
       })
       markAsHydraFunction(func, method)
       this.generators[method] = func
       this.changeListener({type: 'add', synth: this, method})
       return func
     } else {
-      this.sourceClass.prototype[method] = function (...args) {
-        this.transforms.push({name: method, transform: transform, userArgs: args, synth: self})
+      /** @type GlslTransformFunction */
+      const func = this.sourceClass.prototype[method] = function (...args) {
+        this.transforms.push({...transform_args, userArgs: args})
         return this
       }
-      markAsHydraFunction(this.sourceClass.prototype[method], method)
+      markAsHydraFunction(func, method)
     }
     return undefined
   }
@@ -90,6 +106,10 @@ class GeneratorFactory {
 
 // tags generators and transform methods so that format-arguments.js can
 // detect when one is passed as an argument without being called (issue #150)
+/**
+ * @param {Function & {isHydraFunction?: boolean, hydraFunctionName?: string}} func 
+ * @param {string} name 
+ */
 function markAsHydraFunction (func, name) {
   func.isHydraFunction = true
   func.hydraFunctionName = name
@@ -162,8 +182,10 @@ const typeLookup = {
 //  return vec4(r, g, b, 1.0);
 // }`
 
+/** @type {(obj: SetFunctionArg) => GlslTransform | undefined} */
 function processGlsl(obj) {
   if(!obj.dependencies) {
+    /** @type string[] */
     var dependencies = [];
     // for backwards compatability, if the transform isn't explicit about dependencies, scan the glsl for the
     // previously defined core dependencies
