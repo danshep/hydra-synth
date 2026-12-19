@@ -183,21 +183,29 @@ const typeLookup = {
 //  return vec4(r, g, b, 1.0);
 // }`
 
+
+/**
+ * for backwards compatability, if the transform isn't explicit about dependencies, scan the glsl for the
+ * previously defined core dependencies:
+ * ['_luminance','_noise','_rgbToHsv','_hsvToRgb'] ?
+ * 
+ * @param {string} glsl 
+ * @returns {string[]}
+ */
+function extractDependencies(glsl) {
+  var dependencies = [];
+  for (const match of glsl.matchAll(/_(luminance|noise|rgbToHsv|hsvToRgb)/g)) {
+    if(!dependencies.includes(match[0])) {
+      dependencies.push(match[0])
+    }
+  }
+  return dependencies;
+}
+
 /** @type {(obj: SetFunctionArg) => GlslTransform | undefined} */
 function processGlsl(obj) {
   if(!obj.dependencies) {
-    /** @type string[] */
-    var dependencies = [];
-    // for backwards compatability, if the transform isn't explicit about dependencies, scan the glsl for the
-    // previously defined core dependencies
-    // if dependencies aren't explicit, include all util transforms for backwards compatability
-    // or maybe this should just be the explicit list of ['_luminance','_noise','_rgbToHsv','_hsvToRgb'] ? 
-    for (const match of obj.glsl.matchAll(/_(luminance|noise|rgbToHsv|hsvToRgb)/g)) {
-      if(!dependencies.includes(match[0])) {
-        dependencies.push(match[0])
-      }
-    }
-    obj = {...obj, dependencies}
+    obj = {...obj, dependencies: extractDependencies(obj.glsl)}
   }
   if(obj.type === 'util') return obj;
 
