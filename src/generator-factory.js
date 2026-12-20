@@ -224,4 +224,15 @@ function extractDependencies(glsl) {
   return dependencies;
 }
 
+class GlslTransformBase {
+  /** @param {SetFunctionArg} param*/
+  constructor({name, type, glsl, inputs, dependencies}) {
+    this.name = name
+    this.type = type
+    this.inputs = inputs
+    this.dependencies = dependencies || extractDependencies(glsl);
+    this.glsl = glsl
+  }
+}
+
 export default GeneratorFactory

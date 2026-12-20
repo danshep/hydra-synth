@@ -25,7 +25,7 @@ addTransform(obj)  {
     this.transforms.push(obj)
 }
 
-/** @param {Output} _output */
+/** @param {Output=} _output */
 out(_output) {
   var output = _output || this.defaultOutput
 
@@ -39,50 +39,27 @@ out(_output) {
   }
 }
 
-glsl() {
-  //var output = _output || this.defaultOutput
-  var self = this
-  // uniforms included in all shaders
-//  this.defaultUniforms = output.uniforms
+/** @param {Output=} _output */
+glsl(_output) {
+  var output = _output || this.defaultOutput  
   var passes = []
-  var transforms = []
-//  console.log('output', output)
-  this.transforms.forEach((transform) => {
-    if(transform.transform.type === 'renderpass'){
-      // if (transforms.length > 0) passes.push(this.compile(transforms, output))
-      // transforms = []
-      // var uniforms = {}
-      // const inputs = formatArguments(transform, -1)
-      // inputs.forEach((uniform) => { uniforms[uniform.name] = uniform.value })
-      //
-      // passes.push({
-      //   frag: transform.transform.frag,
-      //   uniforms: Object.assign({}, self.defaultUniforms, uniforms)
-      // })
-      // transforms.push({name: 'prev', transform:  glslTransforms['prev'], synth: this.synth})
-      console.warn('no support for renderpass')
-    } else {
-      transforms.push(transform)
-    }
-  })
 
-  if (transforms.length > 0) passes.push(this.compile(transforms))
+  if (this.transforms.length > 0) {
+    const {frag, uniforms} = this.compile(this.transforms);
+    //TODO: precision should be added by the output when it renders the frag,
+    // for the time being, leave this as-is in case anything is directly integrating with the
+    // compile() or glsl() function
+    const frag2 = `
+  precision ${output.precision} float;${frag}`    
+    passes.push({frag: frag2, uniforms: [...output.defaultUniforms, ...uniforms]})
+  }
 
   return passes
 }
 
+  /** @param {GlslTransform[]} transforms */
 compile(transforms) {
-  const {frag, uniforms} = generateGlsl(transforms, this.synth)
-  //TODO: precision should be added by the output when it renders the frag,
-  // for the time being, leave this as-is in case anything is directly integrating with the
-  // compile() or glsl() function
-  const frag2 = `
-  precision ${this.defaultOutput.precision} float;${frag}`
-
-  return {
-    frag: frag2,
-    uniforms: Object.assign({}, this.defaultUniforms, uniforms)
-  }
+  return generateGlsl(transforms, this.synth)
 }
 }
 
