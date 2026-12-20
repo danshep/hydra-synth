@@ -69,7 +69,7 @@ class GlslCompiler {
     if(!contains(transform, this.glslFunctions)) {
       if(transform.dependencies) {
         transform.dependencies.forEach((name) => {
-          const dependency = this.synth.glslTransforms[name];
+          const dependency = this.synth.globalFunctions[name];
           if(dependency) { 
             this.addGlslFunction(dependency);
           } else {

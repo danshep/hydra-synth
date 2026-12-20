@@ -11,7 +11,7 @@ export type SetFunctionArg = {
 export type GlslTransform = {
   name: string,
   type: 'src'|'coord'|'color'|'combine'|'util'|'combineCoord', 
-  glslFunction: string,
+  //glslFunction: string,
   glsl: string,
   inputs: InputType[],
   dependencies: string[]

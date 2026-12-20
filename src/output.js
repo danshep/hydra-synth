@@ -1,6 +1,7 @@
 //const transforms = require('./glsl-transforms.js')
 
 class Output {
+  /** @param {{regl: import('regl').Regl, precision: number, label: string, width: number, height: number}} obj */
   constructor({ regl, precision, label = "", width, height}) {
     this.regl = regl
     this.precision = precision
@@ -26,6 +27,10 @@ class Output {
     }))
   }
 
+  /**
+   * @param {number} width 
+   * @param {number} height 
+   */
   resize(width, height) {
     this.fbos.forEach((fbo) => {
       fbo.resize(width, height)

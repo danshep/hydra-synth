@@ -15,8 +15,8 @@ class GeneratorFactory {
   changeListener;
   /** @type {SetFunctionArg[]} */
   extendTransforms;
-  /** @type {Record<string,GlslTransform>} */
-  glslTransforms;
+  /** @type {Record<string,{name: string, glsl: string, dependencies: string[]}>} */
+  globalFunctions;
   /** @type {Record<string,GlslSourceGenerator>} */
   generators;
   /** @type {!typeof GlslSource} */
@@ -38,12 +38,12 @@ class GeneratorFactory {
       this.extendTransforms = []
     }
     this.generators = {}
-    this.glslTransforms = {}
+    this.globalFunctions = {}
     this.init()
   }
   init () {
     var functions = utilityFunctions().concat(glslFunctions());
-    this.glslTransforms = {}
+    this.globalFunctions = {}
     this.generators = Object.entries(this.generators).reduce((prev, [method, transform]) => {
       this.changeListener({type: 'remove', synth: this, method})
       return prev
@@ -69,7 +69,7 @@ class GeneratorFactory {
    * @param {GlslTransform} transform 
    */
   _addMethod (method, transform) {
-    this.glslTransforms[method] = transform
+    this.globalFunctions[method] = transform
     // we just chuck util functions straight in - we expect their glsl to be the full function,
     // not just the content of the function.
     if (transform.type === 'util') return;
@@ -99,8 +99,30 @@ class GeneratorFactory {
   }
   /** @param {SetFunctionArg} obj **/
   setFunction(obj) {
-    var processedGlsl = processGlsl(obj)
-    if(processedGlsl) this._addMethod(obj.name, processedGlsl)
+    if(obj.type == 'util') {
+      this.globalFunctions[obj.name] = {...obj, dependencies: obj.dependencies || extractDependencies(obj.glsl)}
+    } else {
+      let t = typeLookup[obj.type]
+      if(t) {
+        let inputs = [...t.args, ...(obj.inputs ||[])]
+        let args = inputs.map((input) => `${input.type} ${input.name}`).join(', ')
+        // console.log('args are ', args)
+
+        let glslFunction =
+`
+  ${t.returnType} ${obj.name}(${args}) {
+      ${obj.glsl}
+  }
+`
+        // First input gets handled specially by generator
+        inputs = inputs.slice(1);
+
+        var processedGlsl = {...obj, glsl: glslFunction, inputs: inputs, dependencies: obj.dependencies || extractDependencies(obj.glsl)}
+        this._addMethod(obj.name, processedGlsl)
+      } else {
+        console.warn(`type ${obj.type} not recognized`, obj, typeLookup)
+      }
+    }
   }
 }
 
@@ -115,7 +137,7 @@ function markAsHydraFunction (func, name) {
   func.hydraFunctionName = name
 }
 
-/** @type {Record<string,{returnType: string, args: InputType[]}>} */
+/** @satisfies {Record<string,{returnType: string, args: InputType[]}>} */
 const typeLookup = {
   'src': {
     returnType: 'vec4',
@@ -189,10 +211,10 @@ const typeLookup = {
  * previously defined core dependencies:
  * ['_luminance','_noise','_rgbToHsv','_hsvToRgb'] ?
  * 
- * @param {string} glsl 
- * @returns {string[]}
+ * @param {string} glsl
  */
 function extractDependencies(glsl) {
+  /** @type {string[]} */
   var dependencies = [];
   for (const match of glsl.matchAll(/_(luminance|noise|rgbToHsv|hsvToRgb)/g)) {
     if(!dependencies.includes(match[0])) {
@@ -200,35 +222,6 @@ function extractDependencies(glsl) {
     }
   }
   return dependencies;
-}
-
-/** @type {(obj: SetFunctionArg) => GlslTransform | undefined} */
-function processGlsl(obj) {
-  if(!obj.dependencies) {
-    obj = {...obj, dependencies: extractDependencies(obj.glsl)}
-  }
-  if(obj.type === 'util') return obj;
-
-  let t = typeLookup[obj.type]
-  if(t) {
-    let inputs = t.args.concat(obj.inputs);
-    let args = inputs.map((input) => `${input.type} ${input.name}`).join(', ')
-    // console.log('args are ', args)
-
-    let glslFunction =
-`
-  ${t.returnType} ${obj.name}(${args}) {
-      ${obj.glsl}
-  }
-`
-    // First input gets handled specially by generator
-    obj.inputs = inputs.slice(1);
-
-    return Object.assign({}, obj, { glsl: glslFunction})
-  } else {
-    console.warn(`type ${obj.type} not recognized`, obj, typeLookup)
-  }
-
 }
 
 export default GeneratorFactory
