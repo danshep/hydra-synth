@@ -14,7 +14,11 @@ class Output {
     this.draw = () => {}
     this.init()
     this.pingPongIndex = 0
-
+    /** Record<string,object> **/
+    this.uniforms = {
+      time: this.regl.prop('time'),
+      resolution: this.regl.prop('resolution')
+    }
     // for each output, create two fbos for pingponging
     this.fbos = (Array(2)).fill().map(() => this.regl.framebuffer({
       color: this.regl.texture({
@@ -72,10 +76,7 @@ class Output {
     this.attributes = {
       position: this.positionBuffer
     }
-    this.uniforms = {
-      time: this.regl.prop('time'),
-      resolution: this.regl.prop('resolution')
-    }
+
 
     this.frag = `
         ${this.fragHeader}

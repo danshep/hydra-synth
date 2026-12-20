@@ -8,7 +8,7 @@ import generateGlsl from './generate-glsl.js'
  */
 class GlslSource {
   /**
-   * @param {GlslTransformDataCallData & {defaultOutput: Output, synth: GeneratorFactory, defaultUniforms: any}} obj 
+   * @param {GlslTransformDataCallData & {defaultOutput: Output, synth: GeneratorFactory, defaultUniforms: string[]}} obj 
    */
 constructor(obj) {
   /** @type {GlslTransformDataCallData[]} */
@@ -41,6 +41,7 @@ out(_output) {
 
 /** @param {Output=} _output */
 glsl(_output) {
+  /** @type {Output} */
   var output = _output || this.defaultOutput  
   var passes = []
 
@@ -51,7 +52,7 @@ glsl(_output) {
     // compile() or glsl() function
     const frag2 = `
   precision ${output.precision} float;${frag}`    
-    passes.push({frag: frag2, uniforms: [...output.defaultUniforms, ...uniforms]})
+    passes.push({frag: frag2, uniforms: {...output.uniforms, ...uniforms}})
   }
 
   return passes

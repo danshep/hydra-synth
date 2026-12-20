@@ -29,7 +29,9 @@ class GlslCompiler {
     return Object.values(uniforms)
   }
   uniformValues() {
-    return this.uniqUniforms().map((u)=>u.value);
+    let uniforms = {}
+    this.uniforms.forEach((uniform) => uniforms[uniform.name] = uniform.value )
+    return uniforms;
   }
   output() {
     let uniforms = this.uniqUniforms()
