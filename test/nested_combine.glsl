@@ -51,26 +51,6 @@
 
           
             
-  vec4 mult(vec4 _c0, vec4 _c1, float amount) {
-         return _c0*(1.0-amount)+(_c0*_c1)*amount;
-  }
-
-          
-            
-  vec4 gradient(vec2 _st, float speed) {
-         return vec4(_st, sin(time*speed), 1.0);
-  }
-
-          
-            
-            vec4 _hout2(vec2 st) {
-              
-         vec4 c = gradient(st, 0.2);
-              return c
-            }
-          
-          
-            
   vec4 shape(vec2 _st, float sides, float radius, float smoothing) {
          vec2 st = _st * 2. - 1.;
    // Angle and radius from the current pixel
@@ -101,33 +81,39 @@
 
           
             
-            vec4 _hout1_i01(vec2 st) {
-              
-         vec4 c = osc(st, 2., 0.1, 0.);
-              return c
-            }
-          
+        vec2 _hout1_i01(vec2 st) {
+          return modulateScale(st,osc(st,2.,0.1,0.),0.4,1.);
+        }
+      
           
             
-            vec4 _hout1(vec2 st) {
-              
-         st = modulateScale(st, _hout1_i01(st), 0.4, 1.);
-         
-         vec4 c = shape(st, 5., 0.3, 0.01);
-              return c
-            }
+        vec4 _hout1(vec2 st) {
+          return mask(voronoi(st,10.,0.4,0.3),shape(_hout1_i01(st),5.,0.3,0.01));
+        }
+      
           
+            
+  vec4 mult(vec4 _c0, vec4 _c1, float amount) {
+         return _c0*(1.0-amount)+(_c0*_c1)*amount;
+  }
+
+          
+            
+  vec4 gradient(vec2 _st, float speed) {
+         return vec4(_st, sin(time*speed), 1.0);
+  }
+
+          
+            
+        vec4 _hout2(vec2 st) {
+          return mult(_hout1(st),gradient(st,0.2),0.6);
+        }
+      
           
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         
-         
-         vec4 c = voronoi(st, 10., 0.4, 0.3);
-         c = mask(c, _hout1(st));
-         c = mult(c, _hout2(st), 0.6);
-    gl_FragColor = c;
+    gl_FragColor = _hout2(st);
   }
   

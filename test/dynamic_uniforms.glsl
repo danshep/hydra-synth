@@ -121,23 +121,15 @@
 
           
             
-            vec4 _hout2(vec2 st) {
-              
-         vec4 c = noise(st, scale4, 0.1);
-              return c
-            }
-          
+        vec4 _hout2(vec2 st) {
+          return blend(osc(rotate(st,angle2,0.),frequency0,sync0,0.),noise(st,scale4,0.1),amount3);
+        }
+      
           
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         
-         st = rotate(st, angle2, 0.);
-         
-         vec4 c = osc(st, frequency0, sync0, 0.);
-         c = blend(c, _hout2(st), amount3);
-    gl_FragColor = c;
+    gl_FragColor = _hout2(st);
   }
   

@@ -44,23 +44,15 @@
 
           
             
-            vec4 _hout1(vec2 st) {
-              
-         
-         vec4 c = osc(st, 30., 0.1, 0.);
-         c = luma(c, 0.5, 0.1);
-              return c
-            }
-          
+        vec4 _hout1(vec2 st) {
+          return layer(src(st,tex0),luma(osc(st,30.,0.1,0.),0.5,0.1));
+        }
+      
           
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         
-         vec4 c = src(st, tex0);
-         c = layer(c, _hout1(st));
-    gl_FragColor = c;
+    gl_FragColor = _hout1(st);
   }
   

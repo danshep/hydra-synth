@@ -31,14 +31,6 @@
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         st = rotate(st, 0.3, 0.);
-         
-         st = rotate(st, 0.2, 0.);
-         
-         st = rotate(st, 0.1, 0.);
-         
-         vec4 c = osc(st, 60., 0.1, 0.);
-    gl_FragColor = c;
+    gl_FragColor = osc(rotate(rotate(rotate(st,0.3,0.),0.2,0.),0.1,0.),60.,0.1,0.);
   }
   

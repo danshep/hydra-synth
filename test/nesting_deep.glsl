@@ -26,42 +26,6 @@
 
           
             
-  vec4 diff(vec4 _c0, vec4 _c1) {
-         return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));
-  }
-
-          
-            
-  vec4 shape(vec2 _st, float sides, float radius, float smoothing) {
-         vec2 st = _st * 2. - 1.;
-   // Angle and radius from the current pixel
-   float a = atan(st.x,st.y)+3.1416;
-   float r = (2.*3.1416)/sides;
-   float d = cos(floor(.5+a/r)*r-a)*length(st);
-   return vec4(vec3(1.0-smoothstep(radius,radius + smoothing + 0.0000001,d)), 1.0);
-  }
-
-          
-            
-  vec2 repeat(vec2 _st, float repeatX, float repeatY, float offsetX, float offsetY) {
-         vec2 st = _st * vec2(repeatX, repeatY);
-   st.x += step(1., mod(st.y,2.0)) * offsetX;
-   st.y += step(1., mod(st.x,2.0)) * offsetY;
-   return fract(st);
-  }
-
-          
-            
-            vec4 _hout2(vec2 st) {
-              
-         st = repeat(st, 3., 3., 0., 0.);
-         
-         vec4 c = shape(st, 4., 0.3, 0.01);
-              return c
-            }
-          
-          
-            
     //	Simplex 3D Noise
     //	by Ian McEwan, Ashima Arts
     vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
@@ -167,35 +131,53 @@
 
           
             
-            vec4 _hout1_i02(vec2 st) {
-              
-         vec4 c = src(st, tex0);
-              return c
-            }
-          
+        vec4 _hout1_i02(vec2 st) {
+          return blend(noise(rotate(st,0.7,0.),3.,0.1),src(st,tex0),0.5);
+        }
+      
           
             
-            vec4 _hout1(vec2 st) {
-              
-         
-         st = rotate(st, 0.7, 0.);
-         
-         vec4 c = noise(st, 3., 0.1);
-         c = blend(c, _hout1_i02(st), 0.5);
-              return c
-            }
+        vec2 _hout1(vec2 st) {
+          return modulate(st,_hout1_i02(st),0.6);
+        }
+      
           
+            
+  vec4 diff(vec4 _c0, vec4 _c1) {
+         return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));
+  }
+
+          
+            
+  vec4 shape(vec2 _st, float sides, float radius, float smoothing) {
+         vec2 st = _st * 2. - 1.;
+   // Angle and radius from the current pixel
+   float a = atan(st.x,st.y)+3.1416;
+   float r = (2.*3.1416)/sides;
+   float d = cos(floor(.5+a/r)*r-a)*length(st);
+   return vec4(vec3(1.0-smoothstep(radius,radius + smoothing + 0.0000001,d)), 1.0);
+  }
+
+          
+            
+  vec2 repeat(vec2 _st, float repeatX, float repeatY, float offsetX, float offsetY) {
+         vec2 st = _st * vec2(repeatX, repeatY);
+   st.x += step(1., mod(st.y,2.0)) * offsetX;
+   st.y += step(1., mod(st.x,2.0)) * offsetY;
+   return fract(st);
+  }
+
+          
+            
+        vec4 _hout2(vec2 st) {
+          return diff(osc(_hout1(st),4.,0.1,0.),shape(repeat(st,3.,3.,0.,0.),4.,0.3,0.01));
+        }
+      
           
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         
-         st = modulate(st, _hout1(st), 0.6);
-         
-         vec4 c = osc(st, 4., 0.1, 0.);
-         c = diff(c, _hout2(st));
-    gl_FragColor = c;
+    gl_FragColor = _hout2(st);
   }
   

@@ -71,14 +71,6 @@
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         
-         st = kaleid(st, 5.);
-         
-         st = rotate(st, 0.8, 0.);
-         
-         vec4 c = osc(st, 60., 0.1, 0.5);
-         c = colorama(c, 0.1);
-    gl_FragColor = c;
+    gl_FragColor = colorama(osc(rotate(kaleid(st,5.),0.8,0.),60.,0.1,0.5),0.1);
   }
   

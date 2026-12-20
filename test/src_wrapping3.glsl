@@ -29,10 +29,6 @@
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         
-         vec4 c = src(st, tex0);
-         c = color(c, 0.9, 0.4, 0.1, 1.);
-    gl_FragColor = c;
+    gl_FragColor = color(src(st,tex0),0.9,0.4,0.1,1.);
   }
   

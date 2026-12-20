@@ -34,21 +34,15 @@
 
           
             
-            vec4 _hout1(vec2 st) {
-              
-         vec4 c = src(st, tex0);
-              return c
-            }
-          
+        vec2 _hout1(vec2 st) {
+          return modulateKaleid(st,src(st,tex0),3.);
+        }
+      
           
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         st = modulateKaleid(st, _hout1(st), 3.);
-         
-         vec4 c = gradient(st, 1.);
-    gl_FragColor = c;
+    gl_FragColor = gradient(_hout1(st),1.);
   }
   

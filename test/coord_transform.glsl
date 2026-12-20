@@ -25,16 +25,6 @@
 
           
             
-  vec2 rotate(vec2 _st, float angle, float speed) {
-         vec2 xy = _st - vec2(0.5);
-   float ang = angle + speed *time;
-   xy = mat2(cos(ang),-sin(ang), sin(ang),cos(ang))*xy;
-   xy += 0.5;
-   return xy;
-  }
-
-          
-            
     //	Simplex 3D Noise
     //	by Ian McEwan, Ashima Arts
     vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
@@ -117,23 +107,25 @@
 
           
             
-            vec4 _hout1(vec2 st) {
-              
-         vec4 c = noise(st, 3., 0.1);
-              return c
-            }
+        vec2 _hout1(vec2 st) {
+          return modulate(st,noise(st,3.,0.1),0.2);
+        }
+      
           
+            
+  vec2 rotate(vec2 _st, float angle, float speed) {
+         vec2 xy = _st - vec2(0.5);
+   float ang = angle + speed *time;
+   xy = mat2(cos(ang),-sin(ang), sin(ang),cos(ang))*xy;
+   xy += 0.5;
+   return xy;
+  }
+
           
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    
-         st = rotate(st, 0.4, 0.);
-         
-         st = modulate(st, _hout1(st), 0.2);
-         
-         vec4 c = osc(st, 10., 0.1, 0.);
-    gl_FragColor = c;
+    gl_FragColor = osc(_hout1(rotate(st,0.4,0.)),10.,0.1,0.);
   }
   
