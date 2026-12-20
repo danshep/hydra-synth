@@ -52,6 +52,16 @@
 
           
             
+            vec4 _hout2(vec2 st) {
+              
+         st = repeat(st, 3., 3., 0., 0.);
+         
+         vec4 c = shape(st, 4., 0.3, 0.01);
+              return c
+            }
+          
+          
+            
     //	Simplex 3D Noise
     //	by Ian McEwan, Ashima Arts
     vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
@@ -156,28 +166,36 @@
   }
 
           
+            
+            vec4 _hout1_i02(vec2 st) {
+              
+         vec4 c = src(st, tex0);
+              return c
+            }
+          
+          
+            
+            vec4 _hout1(vec2 st) {
+              
+         
+         st = rotate(st, 0.7, 0.);
+         
+         vec4 c = noise(st, 3., 0.1);
+         c = blend(c, _hout1_i02(st), 0.5);
+              return c
+            }
+          
+          
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    vec2 st_c2_i0 = st;
+    
          
-         st_c2_i0 = repeat(st_c2_i0, 3., 3., 0., 0.);
-         
-         vec4 c2_i0 = shape(st_c2_i0, 4., 0.3, 0.01);
-         vec2 st_c1_i0 = st;
-         vec2 st_c1_i0_c1_i02_i0 = st_c1_i0;
-         
-         vec4 c1_i02_i0 = src(st_c1_i0_c1_i02_i0, tex0);
-         
-         st_c1_i0 = rotate(st_c1_i0, 0.7, 0.);
-         
-         vec4 c1_i0 = noise(st_c1_i0, 3., 0.1);
-         c1_i0 = blend(c1_i0, c1_i02_i0, 0.5);
-         st = modulate(st, c1_i0, 0.6);
+         st = modulate(st, _hout1(st), 0.6);
          
          vec4 c = osc(st, 4., 0.1, 0.);
-         c = diff(c, c2_i0);
+         c = diff(c, _hout2(st));
     gl_FragColor = c;
   }
   

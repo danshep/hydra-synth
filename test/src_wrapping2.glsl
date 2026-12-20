@@ -53,14 +53,20 @@
   }
 
           
+            
+            vec4 _hout1(vec2 st) {
+              
+         vec4 c = src(st, tex0);
+              return c
+            }
+          
+          
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    vec2 st_c1_i0 = st;
-         
-         vec4 c1_i0 = src(st_c1_i0, tex0);
-         st = modulate(st, c1_i0, 0.05);
+    
+         st = modulate(st, _hout1(st), 0.05);
          
          vec4 c = voronoi(st, 5., 0.3, 0.3);
     gl_FragColor = c;

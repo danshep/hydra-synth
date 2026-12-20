@@ -20,7 +20,7 @@ class GlslCompiler {
     this.uniforms = [];
     this.glslFunctions = [];
     this.synth = synth;
-    this.fragColor = this.generateGlsl(transforms)('c', 'st')
+    this.fragColor = this.generateGlsl(transforms, '_hout')('c', 'st')
   }
   uniqUniforms() {
     /** @type Record<string,Uniform> */
@@ -80,11 +80,13 @@ class GlslCompiler {
       this.glslFunctions.push(transform);
     }
   }  
-/** @param {GlslTransformDataCallData[]} transforms */
-generateGlsl (transforms) {
+/** 
+ * @param {GlslTransformDataCallData[]} transforms 
+ * @param {string} prefix
+*/
+generateGlsl (transforms, prefix) {
   /** @type {(c: string, uv: string) => string} */
   var generator = (c, uv) => ''
-
 
 
   transforms.forEach((transform,i) => {
@@ -98,38 +100,72 @@ generateGlsl (transforms) {
     // TODO: grabbing the synth off the transform feels like a hack, we should have the synth in scope more directly than that
     this.addGlslFunction(transform.transform)
 
-    var prev = generator
-
-    generator = (c, uv) => {
-      var out = `${this.generateInputs(inputs)(`${c}${i}`,uv)}`
-      if (transform.transform.type === 'src') {
-        out += `
-         vec4 ${c} = ${this.shaderString(`${c}${i}`, uv, transform.name, inputs)};`
-      } else if (transform.transform.type === 'color') {
-        out += `
-         ${prev(c,uv)}
-         ${c} = ${this.shaderString(`${c}${i}`, `${c}`, transform.name, inputs)};`
-      } else if (transform.transform.type === 'coord') {
-        out += `
-         ${uv} = ${this.shaderString(`${c}${i}`, `${uv}`, transform.name, inputs)};
-         ${prev(c, uv)}`
-      } else if (transform.transform.type === 'combine') {
-        // combining two generated shader strings (i.e. for blend, mult, add funtions)
-        out += `
-         ${prev(c,uv)}
-         ${c} = ${this.shaderString(`${c}${i}`, `${c}`, transform.name, inputs)};`
-      } else if (transform.transform.type === 'combineCoord') {
-        // combining two generated shader strings (i.e. for modulate functions)
-        out += `
-         ${uv} = ${this.shaderString(`${c}${i}`, `${uv}`, transform.name, inputs)};
-         ${prev(c,uv)}`
-      }
-      return out;
-    }
+    generator = this.createTransformGenerator(generator, transform, inputs, `${prefix}${i}`);
   })
 
   return generator
-}  
+}
+
+  /** 
+   * @param {(c: string, uv: string) => string} prev
+   * @param {GlslTransformDataCallData} transform
+   * @param {FormattedArg[]} inputs
+   * @param {string} prefix
+   **/
+  createTransformGenerator(prev, transform, inputs, prefix) {
+    // var has_transform = false;
+    // inputs.forEach((input,i) => {
+    //   if (input.value.transforms) {
+    //     has_transform = true;
+    //   }
+    // })
+    
+    /** @type {(c: string, uv: string) => string} */
+    const generator = (c, uv) => {
+      //var out = `${this.generateInputs(inputs)(`${c}${i}`,uv)}`
+      //this.generateInputs(inputs, `${c}${i}`);
+      const argString = inputs.map((input,i) => {
+        if (input.isUniform) {
+          return input.name
+        } else if (input.value && input.value.transforms) {        
+          let ci = `${prefix}`
+          this.glslFunctions.push({name: ci, glsl: `
+            vec4 ${ci}(vec2 st) {
+              ${this.generateGlsl(input.value.transforms, `${ci}_i${i}`)('c','st')}
+              return c
+            }
+          `})
+          return `${ci}(${uv})`
+        } else {
+          return input.value;
+        }
+      }).reduce((p, x) => `${p}, ${x}`, '')
+      if (transform.transform.type === 'src') {
+        return `
+         vec4 ${c} = ${transform.name}(${uv}${argString});`
+      } else if (transform.transform.type === 'color') {
+        return `
+         ${prev(c,uv)}
+         ${c} = ${transform.name}(${c}${argString});`
+      } else if (transform.transform.type === 'coord') {
+        return `
+         ${uv} = ${transform.name}(${uv}${argString});
+         ${prev(c, uv)}`
+      } else if (transform.transform.type === 'combine') {
+        // combining two generated shader strings (i.e. for blend, mult, add funtions)
+        return `
+         ${prev(c,uv)}
+         ${c} = ${transform.name}(${c}${argString});`
+      } else if (transform.transform.type === 'combineCoord') {
+        // combining two generated shader strings (i.e. for modulate functions)
+        return `
+         ${uv} = ${transform.name}(${uv}${argString});
+         ${prev(c,uv)}`
+      }
+      throw new Error(`Unknown transform ${transform.transform.type}`)
+    }
+    return generator;
+  }
 
 /**
  * @param {string} v
@@ -139,53 +175,7 @@ generateGlsl (transforms) {
 generateInputName(v, index) {
    return `${v}_i${index}`
 }
-
-/**
- * @param {FormattedArg[]} inputs 
- */
-generateInputs(inputs) {
-  /** @type {(c: string,uv :string) => string} */
-  let generator = (c,uv) => ''
-  var prev = generator
-  inputs.forEach((input,i) => {
-    if (input.value.transforms) {
-      prev = generator
-      generator = (c, uv) => {
-        let ci =  this.generateInputName(c, i)
-        let uvi = this.generateInputName(`${uv}_${c}`, i)
-        return `vec2 ${uvi} = ${uv};${prev(c,uv)}
-         ${this.generateGlsl(input.value.transforms)(ci,uvi)}`
-      }
-    }
-  })
-
-  return generator
 }
-
-// assembles a shader string containing the arguments and the function name, i.e. 'osc(uv, frequency)'
-/**
- * @param {string} c 
- * @param {string} uv 
- * @param {string} method 
- * @param {FormattedArg[]} inputs 
- * @returns 
- */
-shaderString (c, uv, method, inputs) {
-  const str = inputs.map((input, i) => {
-    if (input.isUniform) {
-      return input.name
-    } else if (input.value && input.value.transforms) {
-      // this by definition needs to be a generator
-      // use the variable created for generator inputs in `generateInputs`
-      return this.generateInputName(c, i)
-    }
-    return input.value
-  }).reduce((p, c) => `${p}, ${c}`, '')
-
-  return `${method}(${uv}${str})`
-}
-}
-
 
 // converts a tree of javascript functions to a shader
 /** 
@@ -198,13 +188,6 @@ export default function (transforms, synth) {
     frag: shaderParams.output(),
     uniforms: shaderParams.uniformValues(),
   }
-}
-
-// merge two arrays and remove duplicates
-function mergeArrays (a, b) {
-  return a.concat(b.filter(function (item) {
-    return a.indexOf(item) < 0;
-  }))
 }
 
 // check whether array

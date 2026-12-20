@@ -31,16 +31,22 @@
   }
 
           
+            
+            vec4 _hout1(vec2 st) {
+              
+         vec4 c = osc(st, 8., 0.1, 0.);
+              return c
+            }
+          
+          
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    vec2 st_c1_i0 = st;
-         
-         vec4 c1_i0 = osc(st_c1_i0, 8., 0.1, 0.);
+    
          
          vec4 c = src(st, tex0);
-         c = blend(c, c1_i0, 0.1);
+         c = blend(c, _hout1(st), 0.1);
     gl_FragColor = c;
   }
   

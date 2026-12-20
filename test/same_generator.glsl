@@ -23,20 +23,32 @@
   }
 
           
+            
+            vec4 _hout1_i01(vec2 st) {
+              
+         vec4 c = osc(st, 3., 0.1, 0.);
+              return c
+            }
+          
+          
+            
+            vec4 _hout1(vec2 st) {
+              
+         
+         vec4 c = osc(st, 2., 0.1, 0.);
+         c = blend(c, _hout1_i01(st), 0.5);
+              return c
+            }
+          
+          
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    vec2 st_c1_i0 = st;
-         vec2 st_c1_i0_c1_i01_i0 = st_c1_i0;
-         
-         vec4 c1_i01_i0 = osc(st_c1_i0_c1_i01_i0, 3., 0.1, 0.);
-         
-         vec4 c1_i0 = osc(st_c1_i0, 2., 0.1, 0.);
-         c1_i0 = blend(c1_i0, c1_i01_i0, 0.5);
+    
          
          vec4 c = osc(st, 1., 0.1, 0.);
-         c = blend(c, c1_i0, 0.25);
+         c = blend(c, _hout1(st), 0.25);
     gl_FragColor = c;
   }
   
