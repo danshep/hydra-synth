@@ -2,16 +2,16 @@ import generateGlsl from './generate-glsl.js'
 
 // const formatArguments = require('./glsl-utils.js').formatArguments
 /**
- * @import {GlslTransform} from './types.js'
+ * @import {GlslTransform, GlslTransformDataCallData} from './types.js'
  * @import GeneratorFactory from './generator-factory.js'
  * @import Output from import('./output.js')
  */
 class GlslSource {
   /**
-   * @param {GlslTransform & {defaultOutput: Output, synth: GeneratorFactory, defaultUniforms: any}} obj 
+   * @param {GlslTransformDataCallData & {defaultOutput: Output, synth: GeneratorFactory, defaultUniforms: any}} obj 
    */
 constructor(obj) {
-  /** @type {GlslTransform[]} */
+  /** @type {GlslTransformDataCallData[]} */
   this.transforms = []
   this.transforms.push(obj)
   this.defaultOutput = obj.defaultOutput
@@ -21,7 +21,7 @@ constructor(obj) {
   return this
 }
 
-/** @param {GlslTransform} obj */
+/** @param {GlslTransformDataCallData} obj */
 addTransform(obj)  {
     this.transforms.push(obj)
 }
