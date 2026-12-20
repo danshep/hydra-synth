@@ -114,9 +114,6 @@ class GeneratorFactory {
       ${obj.glsl}
   }
 `
-        // First input gets handled specially by generator
-        inputs = inputs.slice(1);
-
         var processedGlsl = {...obj, glsl: glslFunction, inputs: inputs, dependencies: obj.dependencies || extractDependencies(obj.glsl)}
         this._addMethod(obj.name, processedGlsl)
       } else {

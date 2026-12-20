@@ -31,7 +31,7 @@ const ensure_decimal_dot = (val) => {
 
 /** @type {import('./types.js').FormatArguments} */
 export default function formatArguments(transform, startIndex) {
-  const defaultArgs = transform.transform.inputs
+  const defaultArgs = transform.transform.inputs.slice(1)
   const userArgs = transform.userArgs
   const { generators } = transform.synth
   const { src } = generators // depends on synth having src() function

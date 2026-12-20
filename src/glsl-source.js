@@ -57,7 +57,7 @@ glsl(_output) {
   return passes
 }
 
-  /** @param {GlslTransform[]} transforms */
+  /** @param {GlslTransformDataCallData[]} transforms */
 compile(transforms) {
   return generateGlsl(transforms, this.synth)
 }

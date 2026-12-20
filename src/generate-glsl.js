@@ -100,32 +100,31 @@ generateGlsl (transforms) {
 
     var prev = generator
 
-    if (transform.transform.type === 'src') {
-      generator = (c, uv) =>
-        `${this.generateInputs(inputs)(`${c}${i}`,uv)}
+    generator = (c, uv) => {
+      var out = `${this.generateInputs(inputs)(`${c}${i}`,uv)}`
+      if (transform.transform.type === 'src') {
+        out += `
          vec4 ${c} = ${this.shaderString(`${c}${i}`, uv, transform.name, inputs)};`
-    } else if (transform.transform.type === 'color') {
-      generator = (c, uv) =>
-        `${this.generateInputs(inputs)(`${c}${i}`,uv)}
+      } else if (transform.transform.type === 'color') {
+        out += `
          ${prev(c,uv)}
          ${c} = ${this.shaderString(`${c}${i}`, `${c}`, transform.name, inputs)};`
-    } else if (transform.transform.type === 'coord') {
-      generator = (c, uv) =>
-        `${this.generateInputs(inputs)(`${c}${i}`,uv)}
+      } else if (transform.transform.type === 'coord') {
+        out += `
          ${uv} = ${this.shaderString(`${c}${i}`, `${uv}`, transform.name, inputs)};
          ${prev(c, uv)}`
-    } else if (transform.transform.type === 'combine') {
-      generator = (c,uv) =>
+      } else if (transform.transform.type === 'combine') {
         // combining two generated shader strings (i.e. for blend, mult, add funtions)
-        `${this.generateInputs(inputs)(`${c}${i}`,uv)}
+        out += `
          ${prev(c,uv)}
          ${c} = ${this.shaderString(`${c}${i}`, `${c}`, transform.name, inputs)};`
-    } else if (transform.transform.type === 'combineCoord') {
-      // combining two generated shader strings (i.e. for modulate functions)
-      generator = (c,uv) =>
-        `${this.generateInputs(inputs)(`${c}${i}`,uv)}
+      } else if (transform.transform.type === 'combineCoord') {
+        // combining two generated shader strings (i.e. for modulate functions)
+        out += `
          ${uv} = ${this.shaderString(`${c}${i}`, `${uv}`, transform.name, inputs)};
          ${prev(c,uv)}`
+      }
+      return out;
     }
   })
 
