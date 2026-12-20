@@ -142,23 +142,15 @@ generateGlsl (transforms, prefix) {
 
     /** @type {(uv: string) => string} */
     var generator = (uv) => {
-      //var out = `${this.generateInputs(inputs)(`${c}${i}`,uv)}`
-      //this.generateInputs(inputs, `${c}${i}`);
-
-      if (transform.transform.type === 'src') {
-        return `${transform.name}(${uv}${argString})`
-      } else if (transform.transform.type === 'color') {
-        return `${transform.name}(${prev(uv)}${argString})`
-      } else if (transform.transform.type === 'coord') {
-        return prev(`${transform.name}(${uv}${argString})`)
-      } else if (transform.transform.type === 'combine') {
-        // combining two generated shader strings (i.e. for blend, mult, add funtions)
-        return `${transform.name}(${prev(uv)}${argString})`
-      } else if (transform.transform.type === 'combineCoord') {
-        // combining two generated shader strings (i.e. for modulate functions)
-        return prev(`${transform.name}(${uv}${argString})`);
+      const inputType = transform.transform.inputs[0].type;
+      if(inputType == 'vec4') {
+        uv = prev(uv);
+      } else if(inputType == 'vec2') {
+        // expected
+      } else {
+        throw new Error(`Unexpected first input type ${inputType}`)
       }
-      throw new Error(`Unknown transform ${transform.transform.type}`)
+      return `${transform.name}(${uv}${argString})`
     }
     if(has_transform) {
       this.glslFunctions.push({name: prefix, glsl: `
@@ -168,7 +160,12 @@ generateGlsl (transforms, prefix) {
       `})
       generator = (uv) => `${prefix}(${uv})`
     }
-    return generator;
+    if(transform.transform.returnType === 'vec2') {
+      /** @type {(uv: string) => string} */
+      return (uv) => prev(generator(uv))
+    } else {
+      return generator;
+    }
   }
 
 /**
