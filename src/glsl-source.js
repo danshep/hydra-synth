@@ -2,12 +2,13 @@ import generateGlsl from './generate-glsl.js'
 
 // const formatArguments = require('./glsl-utils.js').formatArguments
 /**
- * @import {GlslTransform} from './generator-factory.js'
+ * @import {GlslTransform} from './types.js'
+ * @import GeneratorFactory from './generator-factory.js'
  * @import Output from import('./output.js')
  */
 class GlslSource {
   /**
-   * @param {GlslTransform & {defaultOutput: Output, synth: any, defaultUniforms: any}} obj 
+   * @param {GlslTransform & {defaultOutput: Output, synth: GeneratorFactory, defaultUniforms: any}} obj 
    */
 constructor(obj) {
   /** @type {GlslTransform[]} */
@@ -32,7 +33,6 @@ out(_output) {
 // output.renderPasses(glsl)
   if(output) try {
     var glsl = this.glsl(output)
-    this.synth.currentFunctions = []
     output.render(glsl)
   } catch (error) {
     console.warn('shader could not compile', error)
