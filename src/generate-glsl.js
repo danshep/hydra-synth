@@ -20,7 +20,7 @@ class GlslCompiler {
     this.uniforms = [];
     this.glslFunctions = [];
     this.synth = synth;
-    this.fragColor = this.generateGlsl(transforms, '_hout')('c', 'st')
+    this.fragColor = this.generateGlsl(transforms, '_hout')('st')
   }
   uniqUniforms() {
     /** @type Record<string,Uniform> */
@@ -60,8 +60,7 @@ class GlslCompiler {
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    ${this.fragColor}
-    gl_FragColor = c;
+    gl_FragColor = ${this.fragColor};
   }
   `
   }
@@ -87,8 +86,8 @@ class GlslCompiler {
  * @param {string} prefix
 */
 generateGlsl (transforms, prefix) {
-  /** @type {(c: string, uv: string) => string} */
-  var generator = (c, uv) => ''
+  /** @type {(uv: string) => string} */
+  var generator = (uv) => ''
 
 
   transforms.forEach((transform,i) => {
@@ -109,62 +108,65 @@ generateGlsl (transforms, prefix) {
 }
 
   /** 
-   * @param {(c: string, uv: string) => string} prev
+   * @param {(uv: string) => string} prev
    * @param {GlslTransformDataCallData} transform
    * @param {FormattedArg[]} inputs
    * @param {string} prefix
    **/
   createTransformGenerator(prev, transform, inputs, prefix) {
-    // var has_transform = false;
-    // inputs.forEach((input,i) => {
-    //   if (input.value.transforms) {
-    //     has_transform = true;
-    //   }
-    // })
-    
-    /** @type {(c: string, uv: string) => string} */
-    const generator = (c, uv) => {
+    var has_transform = false;
+    const argString = inputs.map((input,i) => {
+      if (input.isUniform) {
+        return input.name
+      } else if (input.value && input.value.transforms) {        
+        // let ci = `${prefix}`
+        // this.glslFunctions.push({name: ci, glsl: `
+        //   vec4 ${ci}(vec2 st) {
+        //     return ${this.generateGlsl(input.value.transforms, `${ci}_i${i}`)('c','st')}
+        //     return c;
+        //   }
+        // `})
+        // const prev2 = prev;
+        // prev = (c, uv) => `
+        //   vec4 ${ci}v = ${ci}(${uv});
+        //   ${prev2(c, uv)}
+        // `
+        // return `${ci}v`
+        has_transform = true;
+        return this.generateGlsl(input.value.transforms, `${prefix}_i${i}`)('st')
+      } else {
+        return input.value;
+      }
+    }).reduce((p, x) => `${p},${x}`
+    , '')
+
+    /** @type {(uv: string) => string} */
+    var generator = (uv) => {
       //var out = `${this.generateInputs(inputs)(`${c}${i}`,uv)}`
       //this.generateInputs(inputs, `${c}${i}`);
-      const argString = inputs.map((input,i) => {
-        if (input.isUniform) {
-          return input.name
-        } else if (input.value && input.value.transforms) {        
-          let ci = `${prefix}`
-          this.glslFunctions.push({name: ci, glsl: `
-            vec4 ${ci}(vec2 st) {
-              ${this.generateGlsl(input.value.transforms, `${ci}_i${i}`)('c','st')}
-              return c
-            }
-          `})
-          return `${ci}(${uv})`
-        } else {
-          return input.value;
-        }
-      }).reduce((p, x) => `${p}, ${x}`, '')
+
       if (transform.transform.type === 'src') {
-        return `
-         vec4 ${c} = ${transform.name}(${uv}${argString});`
+        return `${transform.name}(${uv}${argString})`
       } else if (transform.transform.type === 'color') {
-        return `
-         ${prev(c,uv)}
-         ${c} = ${transform.name}(${c}${argString});`
+        return `${transform.name}(${prev(uv)}${argString})`
       } else if (transform.transform.type === 'coord') {
-        return `
-         ${uv} = ${transform.name}(${uv}${argString});
-         ${prev(c, uv)}`
+        return prev(`${transform.name}(${uv}${argString})`)
       } else if (transform.transform.type === 'combine') {
         // combining two generated shader strings (i.e. for blend, mult, add funtions)
-        return `
-         ${prev(c,uv)}
-         ${c} = ${transform.name}(${c}${argString});`
+        return `${transform.name}(${prev(uv)}${argString})`
       } else if (transform.transform.type === 'combineCoord') {
         // combining two generated shader strings (i.e. for modulate functions)
-        return `
-         ${uv} = ${transform.name}(${uv}${argString});
-         ${prev(c,uv)}`
+        return prev(`${transform.name}(${uv}${argString})`);
       }
       throw new Error(`Unknown transform ${transform.transform.type}`)
+    }
+    if(has_transform) {
+      this.glslFunctions.push({name: prefix, glsl: `
+        ${transform.transform.returnType} ${prefix}(vec2 st) {
+          return ${generator('st')};
+        }
+      `})
+      generator = (uv) => `${prefix}(${uv})`
     }
     return generator;
   }

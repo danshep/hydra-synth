@@ -13,6 +13,7 @@ export type GlslTransform = {
   type: 'src'|'coord'|'color'|'combine'|'util'|'combineCoord', 
   //glslFunction: string,
   glsl: string,
+  returnType: string
   inputs: InputType[],
   dependencies: string[]
 }

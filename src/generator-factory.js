@@ -114,7 +114,12 @@ class GeneratorFactory {
       ${obj.glsl}
   }
 `
-        var processedGlsl = {...obj, glsl: glslFunction, inputs: inputs, dependencies: obj.dependencies || extractDependencies(obj.glsl)}
+        var processedGlsl = {...obj, 
+          glsl: glslFunction, 
+          inputs: inputs, 
+          returnType: t.returnType,
+          dependencies: obj.dependencies || extractDependencies(obj.glsl)
+        }
         this._addMethod(obj.name, processedGlsl)
       } else {
         console.warn(`type ${obj.type} not recognized`, obj, typeLookup)
