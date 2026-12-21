@@ -2,7 +2,7 @@ import Output from "./output.js"
 
 export type SetFunctionArg = {
   name: string, 
-  type: 'src'|'coord'|'color'|'combine'|'util'|'combineCoord', 
+  type: 'src'|'coord'|'color'|'combine'|'util'|'combineCoord'|'colorf', 
   glsl: string, 
   inputs:? InputType[],
   dependencies?: string[]
@@ -10,8 +10,7 @@ export type SetFunctionArg = {
 
 export type GlslTransform = {
   name: string,
-  type: 'src'|'coord'|'color'|'combine'|'util'|'combineCoord', 
-  //glslFunction: string,
+  type: 'src'|'coord'|'color'|'combine'|'util'|'combineCoord'|'colorf', 
   glsl: string,
   returnType: string
   inputs: InputType[],

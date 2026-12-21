@@ -122,19 +122,6 @@ generateGlsl (transforms, prefix) {
       if (input.isUniform) {
         return input.name
       } else if (input.value && input.value.transforms) {        
-        // let ci = `${prefix}`
-        // this.glslFunctions.push({name: ci, glsl: `
-        //   vec4 ${ci}(vec2 st) {
-        //     return ${this.generateGlsl(input.value.transforms, `${ci}_i${i}`)('c','st')}
-        //     return c;
-        //   }
-        // `})
-        // const prev2 = prev;
-        // prev = (c, uv) => `
-        //   vec4 ${ci}v = ${ci}(${uv});
-        //   ${prev2(c, uv)}
-        // `
-        // return `${ci}v`
         has_transform = true;
         return this.generateGlsl(input.value.transforms, `${prefix}_i${i}`)('st')
       } else {
@@ -145,15 +132,33 @@ generateGlsl (transforms, prefix) {
 
     /** @type {(uv: string) => string} */
     var generator = (uv) => {
-      const inputType = transform.transform.inputs[0].type;
-      if(inputType == 'vec4') {
-        uv = prev(uv);
-      } else if(inputType == 'vec2') {
-        // expected
+      if(transform.transform.type == 'colorf') {
+        this.glslFunctions.push(`
+  ${transform.transform.returnType} ${prefix}_in(vec2 st) {
+    return ${prev('st')};
+  }
+        `)
+        //TODO: unify this with generator-factory 
+        const args = transform.transform.inputs.map((input) => `${input.type} ${input.name}`).join(', ')
+        this.glslFunctions.push(`
+  ${transform.transform.returnType} ${prefix}_cf(${args}) {
+    #define CF ${prefix}_in
+    ${transform.transform.glsl}
+    #undef CF
+  }
+        `)
+        return `${prefix}_cf(${uv}${argString})`
       } else {
-        throw new Error(`Unexpected first input type ${inputType}`)
+        const inputType = transform.transform.inputs[0].type;
+        if(inputType == 'vec4') {
+          uv = prev(uv);
+        } else if(inputType == 'vec2') {
+          // expected
+        } else {
+          throw new Error(`Unexpected first input type ${inputType}`)
+        }
+        return `${transform.name}(${uv}${argString})`
       }
-      return `${transform.name}(${uv}${argString})`
     }
     if(has_transform) {
       this.glslFunctions.push(`

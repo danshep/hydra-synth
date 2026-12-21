@@ -108,23 +108,24 @@ class GeneratorFactory {
         let args = inputs.map((input) => `${input.type} ${input.name}`).join(', ')
         // console.log('args are ', args)
 
-        let glslFunction =
+        if(obj.type != 'colorf') {
+          this.globalFunctions[obj.name] = {
+            name: obj.name,
+            dependencies: dependencies,
+            glsl: 
 `
   ${t.returnType} ${obj.name}(${args}) {
       ${obj.glsl}
   }
 `
-        this.globalFunctions[obj.name] = {
-          name: obj.name,
-          glsl: glslFunction,
-          dependencies: dependencies
+          }
+          dependencies = [obj.name]
         }
         
-        var processedGlsl = {...obj, 
-          glsl: glslFunction, 
+        var processedGlsl = {...obj,
           inputs: inputs, 
           returnType: t.returnType,
-          dependencies: [obj.name]
+          dependencies: dependencies
         }
         this._addMethod(obj.name, processedGlsl)
       } else {
@@ -159,6 +160,10 @@ const typeLookup = {
     returnType: 'vec4',
     args: [{ type: 'vec4', name: '_c0'}]
   },
+  'colorf': {
+    returnType: 'vec4',
+    args: [{ type: 'vec2', name: '_st'}]
+  },  
   'combine': {
     returnType: 'vec4',
     args: [

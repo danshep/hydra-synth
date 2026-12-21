@@ -265,4 +265,31 @@ describe('compiled fragment shaders', () => {
       "./dependencies.glsl"
     )
   })
+
+  test("using dependent methods in a setFunction", () => {
+    const defaultUniforms = {
+      time: 'sentinel:time',
+      resolution: 'sentinel:resolution',
+    }
+    const defaultOutput = { precision: 'xxx' }
+    const factory = new GeneratorFactory({
+      defaultUniforms,
+      defaultOutput,
+    })
+    factory.setFunction({
+      name: 'flipMerge',
+      type: 'colorf',
+      inputs: [],
+      glsl: `
+        vec4 c0 = CF(_st);
+        vec4 c1 = CF(vec2(1.0-_st.x, _st.y));
+        return (c0+c1)/2.0;
+      `
+    })
+    const g = factory.generators
+    verifyGsls(  
+      g.shape(3).rotate(0.2).flipMerge().scale(()=>1+Math.sin(time)/2),
+      "./colorf_flipmerge.glsl"
+    )
+  })  
 });
