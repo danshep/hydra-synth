@@ -43,19 +43,15 @@ out(_output) {
 glsl(_output) {
   /** @type {Output} */
   var output = _output || this.defaultOutput  
-  var passes = []
 
-  if (this.transforms.length > 0) {
-    const {frag, uniforms} = this.compile(this.transforms);
+  return this.compile(this.transforms).map(({frag, uniforms}) => {
     //TODO: precision should be added by the output when it renders the frag,
     // for the time being, leave this as-is in case anything is directly integrating with the
     // compile() or glsl() function
-    const frag2 = `
+      const frag2 = `
   precision ${output.precision} float;${frag}`    
-    passes.push({frag: frag2, uniforms: {...output.uniforms, ...uniforms}})
-  }
-
-  return passes
+    return {frag: frag2, uniforms: {...output.uniforms, ...uniforms}}
+  });
 }
 
   /** @param {GlslTransformDataCallData[]} transforms */

@@ -22,7 +22,9 @@ function init () {
 
 window.hydra = new Hydra({detectAudio:false, makeGlobal: true})
 
-osc().out()
+//osc().out()
+//osc().rotate(2).blend(osc()).rotate(1).out()
+osc().rotate(2).blend(osc()).add(shape(4)).rotate(1).out()
 // console.log(hydra)
 // window.hydra = hydra
 // // //osc().out()

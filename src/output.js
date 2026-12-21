@@ -91,29 +91,29 @@ class Output {
     return this
   }
 
+  /** 
+   * @param {{frag: string, uniforms: object}[]} passes
+   **/
   render(passes) {
-    let pass = passes[0]
-    //console.log('pass', pass, this.pingPongIndex)
-    var self = this
-        var uniforms = Object.assign(pass.uniforms, { prevBuffer:  () =>  {
-              //var index = this.pingPongIndex ? 0 : 1
-            //   var index = self.pingPong[(passIndex+1)%2]
-            //  console.log('ping pong', self.pingPongIndex)
-              return self.fbos[self.pingPongIndex]
-            }
-          })
-
-    self.draw = self.regl({
-      frag: pass.frag,
-      vert: self.vert,
-      attributes: self.attributes,
-      uniforms: uniforms,
-      count: 3,
-      framebuffer: () => {
-        self.pingPongIndex = self.pingPongIndex ? 0 : 1
-        return self.fbos[self.pingPongIndex]
-      }
+    const commands = passes.map((pass) => {
+      var uniforms = Object.assign(pass.uniforms, { prevBuffer:  () =>  {
+        return this.fbos[this.pingPongIndex]
+      }})
+      return this.regl({
+        frag: pass.frag,
+        vert: this.vert,
+        attributes: this.attributes,
+        uniforms: uniforms,
+        count: 3,
+        framebuffer: () => {
+          this.pingPongIndex = this.pingPongIndex ? 0 : 1
+          return this.fbos[this.pingPongIndex]
+        }
+      })
     })
+    this.draw = (props) => {
+      commands.forEach((command) => command(props))
+    }
   }
 
   tick(props) {

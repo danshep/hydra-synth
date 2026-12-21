@@ -7,22 +7,55 @@ import formatArguments from './format-arguments.js'
 // Add extra functionality to Array.prototype for generating sequences in time
 import arrayUtils from './lib/array-utils.js'
 
+
 class GlslCompiler {
+  /** @type {GeneratorFactory} */
+  synth;
+  /** @type {GlslFragCompiler[]} */
+  passes;
+  /** 
+   * @param {GlslTransformDataCallData[]} transforms
+   * @param {GeneratorFactory} synth
+   */  
+  constructor(transforms, synth) {
+    this.passes = [];
+    this.synth = synth;
+    this.createPass(transforms);
+  }
+  /**
+   * @param {GlslTransformDataCallData[]} transforms
+   */
+  createPass(transforms) {
+    const pass = new GlslFragCompiler(transforms, this);
+    this.passes.push(pass);
+  }
+  outputPasses() {
+    return this.passes.map((pass) => {
+      return {
+        frag: pass.output(),
+        uniforms: pass.uniformValues(),
+      }
+    })
+  }
+}
+class GlslFragCompiler {
   /** @type {Uniform[]} */
   uniforms;
   /** @type {Set<string>} */
   globalFunctionNames;
   /** @type {string[]} */
   glslFunctions;
+  /** @type {GlslCompiler} */
+  compiler;
   /** 
    * @param {GlslTransformDataCallData[]} transforms
-   * @param {GeneratorFactory} synth
+   * @param {GlslCompiler} compiler
    */
-  constructor(transforms, synth) {
+  constructor(transforms, compiler) {
     this.uniforms = [];
     this.globalFunctionNames = new Set();
     this.glslFunctions = [];
-    this.synth = synth;
+    this.compiler = compiler;
     this.fragColor = this.generateGlsl(transforms, '_hout')('st')
   }
   uniqUniforms() {
@@ -73,7 +106,7 @@ class GlslCompiler {
   addGlobalFunctions(dependencies) {
     dependencies.forEach((name) => {
       if(!this.globalFunctionNames.has(name)) {
-        const globalFunction = this.synth.globalFunctions[name];
+        const globalFunction = this.compiler.synth.globalFunctions[name];
         if(globalFunction) {
           this.globalFunctionNames.add(name);
           this.addGlobalFunctions(globalFunction.dependencies);
@@ -95,7 +128,7 @@ generateGlsl (transforms, prefix) {
 
   transforms.forEach((transform,i) => {
     // Accumulate uniforms to lazily add them to the output shader
-    let inputs = formatArguments(transform, this.uniforms.length, this.synth)
+    let inputs = formatArguments(transform, this.uniforms.length, this.compiler.synth)
     inputs.forEach((input) => {
       if (input.isUniform) this.uniforms.push(input)
     })
@@ -190,13 +223,11 @@ generateInputName(v, index) {
 /** 
  * @param {GlslTransformDataCallData[]} transforms 
  * @param {GeneratorFactory} synth
+ * @returns {{frag: string, uniforms: object}[]}
  **/
 export default function (transforms, synth) {
   var shaderParams = new GlslCompiler(transforms, synth)
-  return {
-    frag: shaderParams.output(),
-    uniforms: shaderParams.uniformValues(),
-  }
+  return shaderParams.outputPasses();
 }
 
 
