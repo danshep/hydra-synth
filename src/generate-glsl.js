@@ -10,7 +10,9 @@ import arrayUtils from './lib/array-utils.js'
 class GlslCompiler {
   /** @type {Uniform[]} */
   uniforms;
-  /** @type {GlslFunction[]} */
+  /** @type {Set<string>} */
+  globalFunctionNames;
+  /** @type {string[]} */
   glslFunctions;
   /** 
    * @param {GlslTransformDataCallData[]} transforms
@@ -18,6 +20,7 @@ class GlslCompiler {
    */
   constructor(transforms, synth) {
     this.uniforms = [];
+    this.globalFunctionNames = new Set();
     this.glslFunctions = [];
     this.synth = synth;
     this.fragColor = this.generateGlsl(transforms, '_hout')('st')
@@ -29,6 +32,7 @@ class GlslCompiler {
     return Object.values(uniforms)
   }
   uniformValues() {
+    /** @type Record<string,string> */
     let uniforms = {}
     this.uniforms.forEach((uniform) => uniforms[uniform.name] = uniform.value )
     return uniforms;
@@ -51,9 +55,9 @@ class GlslCompiler {
   varying vec2 uv;
   uniform sampler2D prevBuffer;
 
-  ${this.glslFunctions.map((transform) => {
+  ${this.glslFunctions.map((glsl) => {
     return `
-            ${transform.glsl}
+            ${glsl}
           `
   }).join('')}
 
@@ -65,21 +69,20 @@ class GlslCompiler {
   `
   }
 
-  /** @param {{name: string, glsl: string, dependencies?: string[]}} transform */
-  addGlslFunction(transform) {
-    if(!contains(transform, this.glslFunctions)) {
-      if(transform.dependencies) {
-        transform.dependencies.forEach((name) => {
-          const dependency = this.synth.globalFunctions[name];
-          if(dependency) { 
-            this.addGlslFunction(dependency);
-          } else {
-            throw new Error("Missing dependency " + name);          
-          }
-        })
+  /** @param {string[]} dependencies */
+  addGlobalFunctions(dependencies) {
+    dependencies.forEach((name) => {
+      if(!this.globalFunctionNames.has(name)) {
+        const globalFunction = this.synth.globalFunctions[name];
+        if(globalFunction) {
+          this.globalFunctionNames.add(name);
+          this.addGlobalFunctions(globalFunction.dependencies);
+          this.glslFunctions.push(globalFunction.glsl);
+        } else {
+          throw new Error("Missing global function " + name);        
+        }
       }
-      this.glslFunctions.push(transform);
-    }
+    })
   }  
 /** 
  * @param {GlslTransformDataCallData[]} transforms 
@@ -99,7 +102,7 @@ generateGlsl (transforms, prefix) {
 
     // Lazily generate glsl function definition
     // TODO: grabbing the synth off the transform feels like a hack, we should have the synth in scope more directly than that
-    this.addGlslFunction(transform.transform)
+    this.addGlobalFunctions(transform.transform.dependencies)
 
     generator = this.createTransformGenerator(generator, transform, inputs, `${prefix}${i}`);
   })
@@ -153,11 +156,11 @@ generateGlsl (transforms, prefix) {
       return `${transform.name}(${uv}${argString})`
     }
     if(has_transform) {
-      this.glslFunctions.push({name: prefix, glsl: `
+      this.glslFunctions.push(`
         ${transform.transform.returnType} ${prefix}(vec2 st) {
           return ${generator('st')};
         }
-      `})
+      `)
       generator = (uv) => `${prefix}(${uv})`
     }
     if(transform.transform.returnType === 'vec2') {
@@ -189,14 +192,6 @@ export default function (transforms, synth) {
     frag: shaderParams.output(),
     uniforms: shaderParams.uniformValues(),
   }
-}
-
-// check whether array
-function contains(object, arr) {
-  for(var i = 0; i < arr.length; i++){
-    if(object.name == arr[i].name) return true
-  }
-  return false
 }
 
 

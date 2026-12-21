@@ -69,7 +69,6 @@ class GeneratorFactory {
    * @param {GlslTransform} transform 
    */
   _addMethod (method, transform) {
-    this.globalFunctions[method] = transform
     // we just chuck util functions straight in - we expect their glsl to be the full function,
     // not just the content of the function.
     if (transform.type === 'util') return;
@@ -99,8 +98,9 @@ class GeneratorFactory {
   }
   /** @param {SetFunctionArg} obj **/
   setFunction(obj) {
+    var dependencies = obj.dependencies || extractDependencies(obj.glsl)
     if(obj.type == 'util') {
-      this.globalFunctions[obj.name] = {...obj, dependencies: obj.dependencies || extractDependencies(obj.glsl)}
+      this.globalFunctions[obj.name] = {...obj, dependencies: dependencies}
     } else {
       let t = typeLookup[obj.type]
       if(t) {
@@ -114,11 +114,17 @@ class GeneratorFactory {
       ${obj.glsl}
   }
 `
+        this.globalFunctions[obj.name] = {
+          name: obj.name,
+          glsl: glslFunction,
+          dependencies: dependencies
+        }
+        
         var processedGlsl = {...obj, 
           glsl: glslFunction, 
           inputs: inputs, 
           returnType: t.returnType,
-          dependencies: obj.dependencies || extractDependencies(obj.glsl)
+          dependencies: [obj.name]
         }
         this._addMethod(obj.name, processedGlsl)
       } else {

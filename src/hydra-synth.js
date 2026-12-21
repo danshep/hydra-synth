@@ -381,6 +381,7 @@ class HydraRenderer {
     this.output = this.o[0]
   }
 
+  /** @param {number} numSources */
   _initSources (numSources) {
     this.s = []
     for(var i = 0; i < numSources; i++) {
@@ -388,6 +389,7 @@ class HydraRenderer {
     }
   }
 
+  /** @param {number} i */
   createSource (i) {
     let s = new Source({regl: this.regl, pb: this.pb, width: this.width, height: this.height, label: `s${i}`})
     this.synth['s' + this.s.length] = s
