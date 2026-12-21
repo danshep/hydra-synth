@@ -8,18 +8,6 @@ const DEFAULT_CONVERSIONS = {
   }
 }
 
-function fillArrayWithDefaults(arr, len) {
-  // fill the array with default values if it's too short
-  while (arr.length < len) {
-    if (arr.length === 3) { // push a 1 as the default for .a in vec4
-      arr.push(1.0)
-    } else {
-      arr.push(0.0)
-    }
-  }
-  return arr.slice(0, len)
-}
-
 const ensure_decimal_dot = (val) => {
   val = val.toString()
   if (val.indexOf('.') < 0) {
@@ -36,45 +24,29 @@ export default function formatArguments(transform, startIndex) {
   const { generators } = transform.synth
   const { src } = generators // depends on synth having src() function
   return defaultArgs.map((input, index) => {
-    const typedArg = {
-      value: input.default,
+    // if the user hasn't passed a value, fall back to default
+    const base = {
       type: input.type, //
       isUniform: false,
-      name: input.name,
-      vecLen: 0
-      //  generateGlsl: null // function for creating glsl
+      name: input.name
+    }  
+    var value = userArgs.length > index ? userArgs[index] : input.default;
+
+    if (typeof value === 'function' && value.isHydraFunction) {
+      const name = value.hydraFunctionName
+      throw new Error(`${transform.name}() received the hydra function ${name} without parentheses for argument "${input.name}" - did you mean ${name}()?`)
     }
 
-    if (typedArg.type === 'float') typedArg.value = ensure_decimal_dot(input.default)
-    if (input.type.startsWith('vec')) {
-      try {
-        typedArg.vecLen = Number.parseInt(input.type.substr(3))
-      } catch (e) {
-        console.log(`Error determining length of vector input type ${input.type} (${input.name})`)
+    if (input.type === 'vec4') {
+      if (!(value.type === "GlslSource" || value.getTexture)) {
+        throw new Error("Arguments must be a texture or GlslSource")
       }
     }
 
-    // if user has input something for this argument
-    if (userArgs.length > index) {
-      typedArg.value = userArgs[index]
-
-      if (typeof typedArg.value === 'function' && typedArg.value.isHydraFunction) {
-        const name = typedArg.value.hydraFunctionName
-        throw new Error(`${transform.name}() received the hydra function ${name} without parentheses for argument "${input.name}" - did you mean ${name}()?`)
-      }
-
-      if (typedArg.type === 'vec4') {
-        if (!(typedArg.value.type === "GlslSource" || typedArg.value.getTexture)) {
-          throw new Error("Arguments must be a texture or GlslSource")
-        }
-      }
-      // do something if a composite or transform
-
-      if (typeof userArgs[index] === 'function') {
-        // if (typedArg.vecLen > 0) { // expected input is a vector, not a scalar
-        //    typedArg.value = (context, props, batchId) => (fillArrayWithDefaults(userArgs[index](props), typedArg.vecLen))
-        // } else {
-        typedArg.value = (context, props, batchId) => {
+    if (input.type === 'float') {
+      if (typeof value === 'function') {
+        const passedFunction = value;
+        value = (context, props, batchId) => {
           try {
             const val = userArgs[index](props)
             if (typeof val === 'number') {
@@ -88,72 +60,38 @@ export default function formatArguments(transform, startIndex) {
             return input.default
           }
         }
-        //  }
-
-        typedArg.isUniform = true
-      } else if (userArgs[index].constructor === Array) {
-        //   if (typedArg.vecLen > 0) { // expected input is a vector, not a scalar
-        //     typedArg.isUniform = true
-        //     typedArg.value = fillArrayWithDefaults(typedArg.value, typedArg.vecLen)
-        //  } else {
-        //  console.log("is Array")
-        // filter out values that are not a number
-        // const filteredArray = userArgs[index].filter((val) => typeof val === 'number')
-        // typedArg.value = (context, props, batchId) => arrayUtils.getValue(filteredArray)(props)
-        typedArg.value = (context, props, batchId) => arrayUtils.getValue(userArgs[index])(props)
-        typedArg.isUniform = true
-        // }
-      }
-    }
-
-    if (startIndex < 0) {
-    } else {
-      if (typedArg.value && typedArg.value.transforms) {
-        const final_transform = typedArg.value.transforms[typedArg.value.transforms.length - 1]
-
-        if (final_transform.transform.glsl_return_type !== input.type) {
-          const defaults = DEFAULT_CONVERSIONS[input.type]
-          if (typeof defaults !== 'undefined') {
-            const default_def = defaults[final_transform.transform.glsl_return_type]
-            if (typeof default_def !== 'undefined') {
-              const { name, args } = default_def
-              typedArg.value = typedArg.value[name](...args)
-            }
-          }
-        }
-
-        typedArg.isUniform = false
-      } else if (typedArg.type === 'float' && typeof typedArg.value === 'number') {
-        typedArg.value = ensure_decimal_dot(typedArg.value)
-      } else if (typedArg.type.startsWith('vec') && typeof typedArg.value === 'object' && Array.isArray(typedArg.value)) {
-        typedArg.isUniform = false
-        typedArg.value = `${typedArg.type}(${typedArg.value.map(ensure_decimal_dot).join(', ')})`
-      } else if (input.type === 'sampler2D') {
-        // typedArg.tex = typedArg.value
-        var x = typedArg.value
-        if (!x || typeof x.getTexture !== 'function') {
-          throw new Error(`${transform.name}() expects a texture source (such as s0 or o0) for argument "${input.name}", but received ${x}`)
-        }
-        typedArg.value = () => (x.getTexture())
-        typedArg.isUniform = true
+        return {...base, isUniform: true, name: base.name + startIndex, value}
+      } else if (value.constructor === Array) {
+        const arrayValue = value;
+        value = (context, props, batchId) => arrayUtils.getValue(value)(props)
+        return {...base, isUniform: true, name: base.name + startIndex, value}
+      } else if (typeof value === 'number') {
+        return {...base, value: ensure_decimal_dot(value)}
       } else {
-        // if passing in a texture reference, when function asks for vec4, convert to vec4
-        if (typedArg.value.getTexture && input.type === 'vec4') {
-          var x1 = typedArg.value
-          typedArg.value = src(x1)
-          typedArg.isUniform = false
+        throw new Error("${transform.name}() expected to receive a number")
+      }
+    } else if (input.type.startsWith('vec')) {
+      if(typeof value === 'object') {
+        if (Array.isArray(value)) {
+          return {...base, value: `${input.type}(${value.map(ensure_decimal_dot).join(', ')})` }
+        } else if( value.getTexture && input.type === 'vec4') {
+          return {...base, value: src(value)};
+        } else if( value.transforms) {
+          return {...base, value: value};
         }
       }
-
-      // add tp uniform array if is a function that will pass in a different value on each render frame,
-      // or a texture/ external source
-
-      if (typedArg.isUniform) {
-        typedArg.name += startIndex
-        //  shaderParams.uniforms.push(typedArg)
+      throw new Error("${transform.name}() expected to receive a vec, texture or transform")
+    } else if (input.type === 'sampler2D') {
+      // typedArg.tex = typedArg.value
+      var x = value
+      if (!x || typeof x.getTexture !== 'function') {
+        throw new Error(`${transform.name}() expects a texture source (such as s0 or o0) for argument "${input.name}", but received ${x}`)
       }
+      value = () => (x.getTexture())
+      return {...base, isUniform: true, name: base.name + startIndex, value}
+    } else {
+      throw new Error(`${transform.name}() expects unknown argument type ${input.type}`)
     }
-    return typedArg
   })
 }
 

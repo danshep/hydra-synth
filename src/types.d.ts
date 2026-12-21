@@ -19,11 +19,11 @@ export type GlslTransform = {
 
 export type InputType = {
   default?: UserArgType,
-  type: string,
+  type: 'vec2'|'vec4'|'float'|'sampler2D',
   name: string,
   isUniform?: boolean,
 }
-export type UserArgType = number;
+export type UserArgType = number | function | string | GlslSource;
 
 export type GlslTransformDataCallData = {
   name: string,
@@ -32,7 +32,7 @@ export type GlslTransformDataCallData = {
 }
 export type Uniform = {
   name: string,
-  value: string,
+  value: (context, props, batchId) => any,
   type: string,
 }
 
@@ -55,10 +55,12 @@ export type GlslFunction = {
   glsl: string,
 }
 export type FormattedArg = {
-  isUniform: boolean,
   name: string,
-  type: string,
-  value: any | {transforms: GlslTransformDataCallData[]},
-}
+  type: InputType['type'],
+} & (
+  {isUniform: true} & Uniform |
+  {isUniform: false, value: string}
+)
+
 export type FormatArguments = (transform: GlslTransformDataCallData, startIndex: number, synth: GeneratorFactory) => FormattedArg[]
 
