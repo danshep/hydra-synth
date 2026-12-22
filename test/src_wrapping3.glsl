@@ -1,7 +1,7 @@
 
   precision xxx float;
   
-      uniform sampler2D tex0;
+      uniform sampler2D _hout0_u0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -29,6 +29,6 @@
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = color(src(st,tex0),0.9,0.4,0.1,1.);
+    gl_FragColor = color(src(st,_hout0_u0),0.9,0.4,0.1,1.);
   }
   

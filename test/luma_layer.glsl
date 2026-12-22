@@ -1,7 +1,7 @@
 
   precision xxx float;
   
-      uniform sampler2D tex0;
+      uniform sampler2D _hout0_u0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -45,7 +45,7 @@
           
             
         vec4 _hout1(vec2 st) {
-          return layer(src(st,tex0),luma(osc(st,30.,0.1,0.),0.5,0.1));
+          return layer(src(st,_hout0_u0),luma(osc(st,30.,0.1,0.),0.5,0.1));
         }
       
           

@@ -1,7 +1,7 @@
 
   precision xxx float;
   
-      uniform float amount0;
+      uniform float _hout3_u0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -61,6 +61,6 @@
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = _hout2_cf(scale(st,amount0,1.,1.,0.5,0.5));
+    gl_FragColor = _hout2_cf(scale(st,_hout3_u0,1.,1.,0.5,0.5));
   }
   

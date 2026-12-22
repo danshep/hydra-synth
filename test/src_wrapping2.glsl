@@ -1,7 +1,7 @@
 
   precision xxx float;
   
-      uniform sampler2D tex0;
+      uniform sampler2D _hout1_i00_u0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -55,7 +55,7 @@
           
             
         vec2 _hout1(vec2 st) {
-          return modulate(st,src(st,tex0),0.05);
+          return modulate(st,src(st,_hout1_i00_u0),0.05);
         }
       
           

@@ -1,11 +1,11 @@
 
   precision xxx float;
   
-      uniform float frequency0;
-      uniform float sync0;
-      uniform float angle2;
-      uniform float amount3;
-      uniform float scale4;
+      uniform float _hout0_u0;
+      uniform float _hout0_u1;
+      uniform float _hout1_u0;
+      uniform float _hout2_i00_u0;
+      uniform float _hout2_u1;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -122,7 +122,7 @@
           
             
         vec4 _hout2(vec2 st) {
-          return blend(osc(rotate(st,angle2,0.),frequency0,sync0,0.),noise(st,scale4,0.1),amount3);
+          return blend(osc(rotate(st,_hout1_u0,0.),_hout0_u0,_hout0_u1,0.),noise(st,_hout2_i00_u0,0.1),_hout2_u1);
         }
       
           

@@ -1,7 +1,7 @@
 
   precision xxx float;
   
-      uniform float frequency0;
+      uniform float _hout0_u0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -22,6 +22,6 @@
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = osc(st,frequency0,0.1,0.);
+    gl_FragColor = osc(st,_hout0_u0,0.1,0.);
   }
   

@@ -39,35 +39,6 @@ class GlslCompiler {
   }
 }
 
-class GlslTransformCompiler {
-  /** @type {string} */
-  name;
-  /** @type {string} */
-  st;
-  /** @type {string[]} */
-  args;
-  // /** @type {Record<string,string>} */
-  // glslFunctions;
-  // /** @type {object} */
-  // uniforms;
-  /** 
-   * @param {object} obj
-   * @param {string} obj.name
-   * @param {string} obj.st
-   * @param {string[]} obj.args
-   */
-  constructor({name, st, args}) {
-    this.name = name;
-    this.st = st;
-    this.args = args;
-    // this.glslFunctions = glslFunctions;
-    // this.uniforms = uniforms;
-  }
-  glsl() {
-    const argsString = this.args.reduce((p, x) => `${p},${x}`,'')
-    return `${this.name}(${this.st}${argsString})`
-  }
-}
 class GlslFragCompiler {
   /** @type {Uniform[]} */
   uniforms;
@@ -95,7 +66,7 @@ class GlslFragCompiler {
     return Object.values(uniforms)
   }
   uniformValues() {
-    /** @type Record<string,string> */
+    /** @type Record<string,Uniform['value']> */
     let uniforms = {}
     this.uniforms.forEach((uniform) => uniforms[uniform.name] = uniform.value )
     return uniforms;
@@ -156,20 +127,10 @@ generateGlsl (transforms, prefix) {
   var generator = undefined;
 
   transforms.forEach((transform,i) => {
-    // Accumulate uniforms to lazily add them to the output shader
-    var startIndex = this.uniforms.length;
-    const inputs = formatArguments(transform)
-    inputs.forEach((input) => {
-      if (input.isUniform) {
-        //const uniform = {...input, name: `${input.name}${startIndex}`}
-        input.name += startIndex;
-        this.uniforms.push(input)
-      }
-    })
     // Lazily generate glsl function definition
     this.addGlobalFunctions(transform.transform.dependencies)    
 
-    generator = this.createTransformGenerator(generator, transform, inputs, `${prefix}${i}`);
+    generator = this.createTransformGenerator(generator, transform, `${prefix}${i}`);
   })
 
   return generator.glsl('st')
@@ -178,19 +139,21 @@ generateGlsl (transforms, prefix) {
   /** 
    * @param {GlslFunction} prev
    * @param {GlslTransformDataCallData} transform
-   * @param {FormattedArg[]} inputs
    * @param {string} prefix
    **/
-  createTransformGenerator(prev, transform, inputs, prefix) {
+  createTransformGenerator(prev, transform, prefix) {
     var has_transform = false;
-    const argStrings = inputs.map((input,i) => {
+    // Accumulate uniforms to lazily add them to the output shader
+    const inputs = formatArguments(transform);
+    const argStrings = inputs.map((input, i) => {
       if (input.isUniform) {
-        return input.name
+        const name = `${prefix}_u${i}`
+        this.uniforms.push({name, value: input.value, type: input.type})
+        return name;
+      } else if(typeof input.value === 'object') {        
+        has_transform = true;
+        return this.generateGlsl(input.value.transforms, `${prefix}_i${i}`)
       } else {
-        if(typeof input.value === 'object') {        
-          has_transform = true;
-          return this.generateGlsl(input.value.transforms, `${prefix}_i${i}`)
-        }
         return input.value;
       }
     })
@@ -213,7 +176,7 @@ generateGlsl (transforms, prefix) {
         `)
       newFunction = new GlslFunction({name: `${prefix}_cf`, args: argStrings})
     } else if(transform.transform.type == 'src') {
-      newFunction = new GlslFunction({name: transform.name, args: argStrings});
+      newFunction = new GlslFunction({name: transform.name, args: argStrings, dependencies: transform.transform.dependencies});
     } else {
       const inputType = transform.transform.inputs[0].type;
       var upstream;
@@ -263,17 +226,31 @@ export default function (transforms, synth) {
 }
 
 class GlslFunction {
+  /** @type {string} */
+  name;
+  /** @type {string[]} */
+  args;
+  /** @type {{glsl: (position: string) => string}} */
+  upstream;
+  /** @type {string[]} */
+  glslFunctions;
+  /** @type {string[]} */
+  dependencies;    
   /**
    * @param {object} obj
-   * @param {string} obj.name 
-   * @param {string[]} obj.args 
-   * @param {{glsl: (position: string) => string}=} obj.upstream
+   * @param {GlslFunction['name']} obj.name 
+   * @param {GlslFunction['args']} obj.args 
+   * @param {GlslFunction['upstream']=} obj.upstream
+   * @param {GlslFunction['glslFunctions']=} obj.glslFunctions
+   * @param {GlslFunction['dependencies']=} obj.dependencies
    */
-  constructor({name, args, upstream}) {
+  constructor({name, args, upstream, glslFunctions, dependencies}) {
     console.log(name, args, upstream?.toString());
     this.name = name;
     this.args = args;
     this.upstream = upstream || {glsl: (x) => x};
+    this.glslFunctions = glslFunctions || [];
+    this.dependencies = dependencies || [];
   }
   /** @param {string} position*/
   glsl(position) {
