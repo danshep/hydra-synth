@@ -86,7 +86,7 @@ class GlslFragCompiler {
     this.globalFunctionNames = new Set();
     this.glslFunctions = [];
     this.compiler = compiler;
-    this.fragColor = this.generateGlsl(transforms, '_hout')('st')
+    this.fragColor = this.generateGlsl(transforms, '_hout')
   }
   uniqUniforms() {
     /** @type Record<string,Uniform> */
@@ -152,9 +152,8 @@ class GlslFragCompiler {
  * @param {string} prefix
 */
 generateGlsl (transforms, prefix) {
-  /** @type {(uv: string) => string} */
-  var generator = (uv) => ''
-
+  /** @type {GlslFunction} */
+  var generator = undefined;
 
   transforms.forEach((transform,i) => {
     // Accumulate uniforms to lazily add them to the output shader
@@ -162,84 +161,83 @@ generateGlsl (transforms, prefix) {
     const inputs = formatArguments(transform)
     inputs.forEach((input) => {
       if (input.isUniform) {
-        input.name += startIndex
+        //const uniform = {...input, name: `${input.name}${startIndex}`}
+        input.name += startIndex;
         this.uniforms.push(input)
       }
     })
-
     // Lazily generate glsl function definition
-    // TODO: grabbing the synth off the transform feels like a hack, we should have the synth in scope more directly than that
-    this.addGlobalFunctions(transform.transform.dependencies)
+    this.addGlobalFunctions(transform.transform.dependencies)    
 
     generator = this.createTransformGenerator(generator, transform, inputs, `${prefix}${i}`);
   })
 
-  return generator
+  return generator.glsl('st')
 }
 
   /** 
-   * @param {(uv: string) => string} prev
+   * @param {GlslFunction} prev
    * @param {GlslTransformDataCallData} transform
    * @param {FormattedArg[]} inputs
    * @param {string} prefix
    **/
   createTransformGenerator(prev, transform, inputs, prefix) {
     var has_transform = false;
-    const argString = inputs.map((input,i) => {
+    const argStrings = inputs.map((input,i) => {
       if (input.isUniform) {
         return input.name
-      } else if (input.value && typeof input.value === 'object' && input.value.transforms) {        
-        has_transform = true;
-        return this.generateGlsl(input.value.transforms, `${prefix}_i${i}`)('st')
       } else {
+        if(typeof input.value === 'object') {        
+          has_transform = true;
+          return this.generateGlsl(input.value.transforms, `${prefix}_i${i}`)
+        }
         return input.value;
       }
-    }).reduce((p, x) => `${p},${x}`
-    , '')
+    })
 
-    /** @type {(uv: string) => string} */
-    var generator = (uv) => {
-      if(transform.transform.type == 'colorf') {
+    var newFunction;
+    if(transform.transform.type == 'colorf') {
         this.glslFunctions.push(`
   ${transform.transform.returnType} ${prefix}_in(vec2 st) {
-    return ${prev('st')};
+    return ${prev.glsl('st')};
   }
         `)
-        //TODO: unify this with generator-factory 
-        const args = transform.transform.inputs.map((input) => `${input.type} ${input.name}`).join(', ')
-        this.glslFunctions.push(`
+      //TODO: unify this with generator-factory 
+      const args = transform.transform.inputs.map((input) => `${input.type} ${input.name}`).join(', ')
+      this.glslFunctions.push(`
   ${transform.transform.returnType} ${prefix}_cf(${args}) {
     #define CF ${prefix}_in
     ${transform.transform.glsl}
     #undef CF
   }
         `)
-        return `${prefix}_cf(${uv}${argString})`
+      newFunction = new GlslFunction({name: `${prefix}_cf`, args: argStrings})
+    } else if(transform.transform.type == 'src') {
+      newFunction = new GlslFunction({name: transform.name, args: argStrings});
+    } else {
+      const inputType = transform.transform.inputs[0].type;
+      var upstream;
+      if(inputType == 'vec4') {
+        upstream = prev;
+      } else if(inputType == 'vec2') {
+        //upstream = prev.upstream;
       } else {
-        const inputType = transform.transform.inputs[0].type;
-        if(inputType == 'vec4') {
-          uv = prev(uv);
-        } else if(inputType == 'vec2') {
-          // expected
-        } else {
-          throw new Error(`Unexpected first input type ${inputType}`)
-        }
-        return `${transform.name}(${uv}${argString})`
+        throw new Error(`Unexpected first input type ${inputType}`)
       }
+      newFunction = new GlslFunction({name: transform.name,args: argStrings,upstream})
     }
     if(has_transform) {
       this.glslFunctions.push(`
         ${transform.transform.returnType} ${prefix}(vec2 st) {
-          return ${generator('st')};
+          return ${newFunction.glsl('st')};
         }
       `)
-      generator = (uv) => `${prefix}(${uv})`
+      newFunction = new GlslFunction({name: prefix, args:[]})
     }
     if(transform.transform.returnType === 'vec2') {
-      /** @type {(uv: string) => string} */
-      return (uv) => prev(generator(uv))
+      return {glsl: (st) => prev.glsl(newFunction.glsl(st))};
     } else {
-      return generator;
+      return newFunction;
     }
   }
 
@@ -264,5 +262,23 @@ export default function (transforms, synth) {
   return shaderParams.outputPasses();
 }
 
+class GlslFunction {
+  /**
+   * @param {object} obj
+   * @param {string} obj.name 
+   * @param {string[]} obj.args 
+   * @param {{glsl: (position: string) => string}=} obj.upstream
+   */
+  constructor({name, args, upstream}) {
+    console.log(name, args, upstream?.toString());
+    this.name = name;
+    this.args = args;
+    this.upstream = upstream || {glsl: (x) => x};
+  }
+  /** @param {string} position*/
+  glsl(position) {
+    return `${this.name}(${this.args.reduce((x,a)=>`${x},${a}`, this.upstream.glsl(position))})`
+  }
+}
 
 

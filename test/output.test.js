@@ -266,7 +266,7 @@ describe('compiled fragment shaders', () => {
     )
   })
 
-  test("using dependent methods in a setFunction", () => {
+  test("colorf setFunction", () => {
     const defaultUniforms = {
       time: 'sentinel:time',
       resolution: 'sentinel:resolution',

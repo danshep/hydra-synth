@@ -30,16 +30,6 @@
 
           
             
-  vec2 scale(vec2 _st, float amount, float xMult, float yMult, float offsetX, float offsetY) {
-         vec2 xy = _st - vec2(offsetX, offsetY);
-   xy*=(1.0/vec2(amount*xMult, amount*yMult));
-   xy+=vec2(offsetX, offsetY);
-   return xy;
-   
-  }
-
-          
-            
   vec4 _hout2_in(vec2 st) {
     return shape(rotate(st,0.2,0.),3.,0.3,0.01);
   }
@@ -56,6 +46,16 @@
     #undef CF
   }
         
+          
+            
+  vec2 scale(vec2 _st, float amount, float xMult, float yMult, float offsetX, float offsetY) {
+         vec2 xy = _st - vec2(offsetX, offsetY);
+   xy*=(1.0/vec2(amount*xMult, amount*yMult));
+   xy+=vec2(offsetX, offsetY);
+   return xy;
+   
+  }
+
           
 
   void main () {
