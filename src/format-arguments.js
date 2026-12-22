@@ -18,7 +18,7 @@ const ensure_decimal_dot = (val) => {
 
 
 /** @type {import('./types.js').FormatArguments} */
-export default function formatArguments(transform, startIndex) {
+export default function formatArguments(transform) {
   const defaultArgs = transform.transform.inputs.slice(1)
   const userArgs = transform.userArgs
   const { generators } = transform.synth
@@ -48,11 +48,11 @@ export default function formatArguments(transform, startIndex) {
         const passedFunction = value;
         value = (context, props, batchId) => {
           try {
-            const val = userArgs[index](props)
+            const val = passedFunction(props)
             if (typeof val === 'number') {
               return val
             } else {
-              console.warn('function does not return a number', userArgs[index])
+              console.warn('function does not return a number', passedFunction)
             }
             return input.default
           } catch (e) {
@@ -60,11 +60,11 @@ export default function formatArguments(transform, startIndex) {
             return input.default
           }
         }
-        return {...base, isUniform: true, name: base.name + startIndex, value}
+        return {...base, isUniform: true, value}
       } else if (value.constructor === Array) {
         const arrayValue = value;
-        value = (context, props, batchId) => arrayUtils.getValue(value)(props)
-        return {...base, isUniform: true, name: base.name + startIndex, value}
+        value = (context, props, batchId) => arrayUtils.getValue(arrayValue)(props)
+        return {...base, isUniform: true, value}
       } else if (typeof value === 'number') {
         return {...base, value: ensure_decimal_dot(value)}
       } else {
@@ -88,9 +88,10 @@ export default function formatArguments(transform, startIndex) {
         throw new Error(`${transform.name}() expects a texture source (such as s0 or o0) for argument "${input.name}", but received ${x}`)
       }
       value = () => (x.getTexture())
-      return {...base, isUniform: true, name: base.name + startIndex, value}
+      return {...base, isUniform: true, value}
     } else {
-      throw new Error(`${transform.name}() expects unknown argument type ${input.type}`)
+      //throw new Error(`${transform.name}() expects unknown argument type ${input.type}`)
+      return {...base, value: value};
     }
   })
 }

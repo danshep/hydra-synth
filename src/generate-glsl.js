@@ -38,6 +38,36 @@ class GlslCompiler {
     })
   }
 }
+
+class GlslTransformCompiler {
+  /** @type {string} */
+  name;
+  /** @type {string} */
+  st;
+  /** @type {string[]} */
+  args;
+  // /** @type {Record<string,string>} */
+  // glslFunctions;
+  // /** @type {object} */
+  // uniforms;
+  /** 
+   * @param {object} obj
+   * @param {string} obj.name
+   * @param {string} obj.st
+   * @param {string[]} obj.args
+   */
+  constructor({name, st, args}) {
+    this.name = name;
+    this.st = st;
+    this.args = args;
+    // this.glslFunctions = glslFunctions;
+    // this.uniforms = uniforms;
+  }
+  glsl() {
+    const argsString = this.args.reduce((p, x) => `${p},${x}`,'')
+    return `${this.name}(${this.st}${argsString})`
+  }
+}
 class GlslFragCompiler {
   /** @type {Uniform[]} */
   uniforms;
@@ -128,9 +158,13 @@ generateGlsl (transforms, prefix) {
 
   transforms.forEach((transform,i) => {
     // Accumulate uniforms to lazily add them to the output shader
-    let inputs = formatArguments(transform, this.uniforms.length, this.compiler.synth)
+    var startIndex = this.uniforms.length;
+    const inputs = formatArguments(transform)
     inputs.forEach((input) => {
-      if (input.isUniform) this.uniforms.push(input)
+      if (input.isUniform) {
+        input.name += startIndex
+        this.uniforms.push(input)
+      }
     })
 
     // Lazily generate glsl function definition
@@ -154,7 +188,7 @@ generateGlsl (transforms, prefix) {
     const argString = inputs.map((input,i) => {
       if (input.isUniform) {
         return input.name
-      } else if (input.value && input.value.transforms) {        
+      } else if (input.value && typeof input.value === 'object' && input.value.transforms) {        
         has_transform = true;
         return this.generateGlsl(input.value.transforms, `${prefix}_i${i}`)('st')
       } else {

@@ -59,8 +59,8 @@ export type FormattedArg = {
   type: InputType['type'],
 } & (
   {isUniform: true} & Uniform |
-  {isUniform: false, value: string}
+  {isUniform: false, value: string | {transforms: GlslTransformDataCallData[]} }
 )
 
-export type FormatArguments = (transform: GlslTransformDataCallData, startIndex: number, synth: GeneratorFactory) => FormattedArg[]
+export type FormatArguments = (transform: GlslTransformDataCallData) => FormattedArg[]
 
