@@ -15,6 +15,13 @@
 
           
             
+  vec4 src(vec2 _st, sampler2D tex) {
+         //  vec2 uv = gl_FragCoord.xy/vec2(1280., 720.);
+   return texture2D(tex, fract(_st));
+  }
+
+          
+            
   vec2 modulateKaleid(vec2 _st, vec4 _c0, float nSides) {
          vec2 st = _st - 0.5;
    float r = length(st);
@@ -23,13 +30,6 @@
    a = mod(a,pi/nSides);
    a = abs(a-pi/nSides/2.);
    return (_c0.r+r)*vec2(cos(a), sin(a));
-  }
-
-          
-            
-  vec4 src(vec2 _st, sampler2D tex) {
-         //  vec2 uv = gl_FragCoord.xy/vec2(1280., 720.);
-   return texture2D(tex, fract(_st));
   }
 
           
