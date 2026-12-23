@@ -114,7 +114,7 @@ class GeneratorFactory {
             dependencies: dependencies,
             glsl: `
   ${t.returnType} ${obj.name}(${args}) {
-      ${obj.glsl}
+${obj.glsl}
   }`
           }
           dependencies = [obj.name]

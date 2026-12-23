@@ -71,12 +71,10 @@ describe('compiled fragment shaders', () => {
       }
     }, 'hout')
     assert.strictEqual("src(hout(st))", f.glsl('st'))
-    assert.strictEqual(
-      `
-        vec2 hout(vec2 st) {
-          return modulateScale(st,src(st));
-        }
-      `
+    assert.strictEqual(`
+  vec2 hout(vec2 st) {
+    return modulateScale(st,src(st));
+  }`
     , f.dependencies.glslFunctions[0])
   })
   test('chain a modulatescale and a scale function', () => {
@@ -130,13 +128,12 @@ describe('compiled fragment shaders', () => {
         dependencies: ['scale'],
       }
     }, 'hout')
-    assert.strictEqual("src(scale(hout(st)))", f.glsl('st'))
+    assert.strictEqual("src(hout(scale(st)))", f.glsl('st'))
     assert.strictEqual(
       `
-        vec2 hout(vec2 st) {
-          return modulateScale(st,src(st));
-        }
-      `
+  vec2 hout(vec2 st) {
+    return modulateScale(st,src(st));
+  }`
     , f.dependencies.glslFunctions[0])
   })   
 })

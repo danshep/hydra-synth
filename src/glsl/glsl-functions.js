@@ -26,8 +26,7 @@ Format for adding functions to hydra. For each entry in this file, hydra automat
       float r = sin((st.x-offset*2/freq+time*sync)*freq)*0.5  + 0.5;
       float g = sin((st.x+time*sync)*freq)*0.5 + 0.5;
       float b = sin((st.x+offset/freq+time*sync)*freq)*0.5  + 0.5;
-      return vec4(r, g, b, 1.0);
-   `
+      return vec4(r, g, b, 1.0);`
 }
 
 // The above code generates the glsl function:
@@ -91,7 +90,7 @@ export default () => [
     }
   ],
   glsl:
-`   return vec4(vec3(_noise(vec3(_st*scale, offset*time))), 1.0);`
+`    return vec4(vec3(_noise(vec3(_st*scale, offset*time))), 1.0);`
 },
 {
   name: 'voronoi',
@@ -114,32 +113,32 @@ export default () => [
     }
   ],
   glsl:
-`   vec3 color = vec3(.0);
-   // Scale
-   _st *= scale;
-   // Tile the space
-   vec2 i_st = floor(_st);
-   vec2 f_st = fract(_st);
-   float m_dist = 10.;  // minimun distance
-   vec2 m_point;        // minimum point
-   for (int j=-1; j<=1; j++ ) {
-   for (int i=-1; i<=1; i++ ) {
-   vec2 neighbor = vec2(float(i),float(j));
-   vec2 p = i_st + neighbor;
-   vec2 point = fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);
-   point = 0.5 + 0.5*sin(time*speed + 6.2831*point);
-   vec2 diff = neighbor + point - f_st;
-   float dist = length(diff);
-   if( dist < m_dist ) {
-   m_dist = dist;
-   m_point = point;
-   }
-   }
-   }
-   // Assign a color using the closest point position
-   color += dot(m_point,vec2(.3,.6));
-   color *= 1.0 - blending*m_dist;
-   return vec4(color, 1.0);`
+`    vec3 color = vec3(.0);
+    // Scale
+    _st *= scale;
+    // Tile the space
+    vec2 i_st = floor(_st);
+    vec2 f_st = fract(_st);
+    float m_dist = 10.;  // minimun distance
+    vec2 m_point;        // minimum point
+    for (int j=-1; j<=1; j++ ) {
+      for (int i=-1; i<=1; i++ ) {
+        vec2 neighbor = vec2(float(i),float(j));
+        vec2 p = i_st + neighbor;
+        vec2 point = fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);
+        point = 0.5 + 0.5*sin(time*speed + 6.2831*point);
+        vec2 diff = neighbor + point - f_st;
+        float dist = length(diff);
+        if( dist < m_dist ) {
+          m_dist = dist;
+          m_point = point;
+        }
+      }
+    }
+    // Assign a color using the closest point position
+    color += dot(m_point,vec2(.3,.6));
+    color *= 1.0 - blending*m_dist;
+    return vec4(color, 1.0);`
 },
 {
   name: 'osc',
@@ -162,11 +161,11 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 st = _st;
-   float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
-   float g = sin((st.x+time*sync)*frequency)*0.5 + 0.5;
-   float b = sin((st.x+offset/frequency+time*sync)*frequency)*0.5  + 0.5;
-   return vec4(r, g, b, 1.0);`
+`    vec2 st = _st;
+    float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
+    float g = sin((st.x+time*sync)*frequency)*0.5 + 0.5;
+    float b = sin((st.x+offset/frequency+time*sync)*frequency)*0.5  + 0.5;
+    return vec4(r, g, b, 1.0);`
 },
 {
   name: 'shape',
@@ -189,12 +188,12 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 st = _st * 2. - 1.;
-   // Angle and radius from the current pixel
-   float a = atan(st.x,st.y)+3.1416;
-   float r = (2.*3.1416)/sides;
-   float d = cos(floor(.5+a/r)*r-a)*length(st);
-   return vec4(vec3(1.0-smoothstep(radius,radius + smoothing + 0.0000001,d)), 1.0);`
+`    vec2 st = _st * 2. - 1.;
+    // Angle and radius from the current pixel
+    float a = atan(st.x,st.y)+3.1416;
+    float r = (2.*3.1416)/sides;
+    float d = cos(floor(.5+a/r)*r-a)*length(st);
+    return vec4(vec3(1.0-smoothstep(radius,radius + smoothing + 0.0000001,d)), 1.0);`
 },
 {
   name: 'gradient',
@@ -207,7 +206,7 @@ export default () => [
     }
   ],
   glsl:
-`   return vec4(_st, sin(time*speed), 1.0);`
+`    return vec4(_st, sin(time*speed), 1.0);`
 },
 {
   name: 'src',
@@ -220,8 +219,8 @@ export default () => [
     }
   ],
   glsl:
-`   //  vec2 uv = gl_FragCoord.xy/vec2(1280., 720.);
-   return texture2D(tex, fract(_st));`
+`    //  vec2 uv = gl_FragCoord.xy/vec2(1280., 720.);
+    return texture2D(tex, fract(_st));`
 },
 {
   name: 'solid',
@@ -249,7 +248,7 @@ export default () => [
     }
   ],
   glsl:
-`   return vec4(r, g, b, a);`
+`    return vec4(r, g, b, a);`
 },
 {
   name: 'rotate',
@@ -267,11 +266,11 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 xy = _st - vec2(0.5);
-   float ang = angle + speed *time;
-   xy = mat2(cos(ang),-sin(ang), sin(ang),cos(ang))*xy;
-   xy += 0.5;
-   return xy;`
+`    vec2 xy = _st - vec2(0.5);
+    float ang = angle + speed *time;
+    xy = mat2(cos(ang),-sin(ang), sin(ang),cos(ang))*xy;
+    xy += 0.5;
+    return xy;`
 },
 {
   name: 'scale',
@@ -304,11 +303,10 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 xy = _st - vec2(offsetX, offsetY);
-   xy*=(1.0/vec2(amount*xMult, amount*yMult));
-   xy+=vec2(offsetX, offsetY);
-   return xy;
-   `
+`    vec2 xy = _st - vec2(offsetX, offsetY);
+    xy*=(1.0/vec2(amount*xMult, amount*yMult));
+    xy+=vec2(offsetX, offsetY);
+    return xy;`
 },
 {
   name: 'pixelate',
@@ -326,8 +324,8 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 xy = vec2(pixelX, pixelY);
-   return (floor(_st * xy) + 0.5)/xy;`
+`    vec2 xy = vec2(pixelX, pixelY);
+    return (floor(_st * xy) + 0.5)/xy;`
 },
 {
   name: 'posterize',
@@ -345,12 +343,12 @@ export default () => [
     }
   ],
   glsl:
-`   vec4 c2 = pow(_c0, vec4(gamma));
-   c2 *= vec4(bins);
-   c2 = floor(c2);
-   c2/= vec4(bins);
-   c2 = pow(c2, vec4(1.0/gamma));
-   return vec4(c2.xyz, _c0.a);`
+`    vec4 c2 = pow(_c0, vec4(gamma));
+    c2 *= vec4(bins);
+    c2 = floor(c2);
+    c2/= vec4(bins);
+    c2 = pow(c2, vec4(1.0/gamma));
+    return vec4(c2.xyz, _c0.a);`
 },
 {
   name: 'shift',
@@ -378,12 +376,12 @@ export default () => [
     }
   ],
   glsl:
-`   vec4 c2 = vec4(_c0);
-   c2.r += fract(r);
-   c2.g += fract(g);
-   c2.b += fract(b);
-   c2.a += fract(a);
-   return vec4(c2.rgba);`
+`    vec4 c2 = vec4(_c0);
+    c2.r += fract(r);
+    c2.g += fract(g);
+    c2.b += fract(b);
+    c2.a += fract(a);
+    return vec4(c2.rgba);`
 },
 {
   name: 'repeat',
@@ -411,10 +409,10 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 st = _st * vec2(repeatX, repeatY);
-   st.x += step(1., mod(st.y,2.0)) * offsetX;
-   st.y += step(1., mod(st.x,2.0)) * offsetY;
-   return fract(st);`
+`    vec2 st = _st * vec2(repeatX, repeatY);
+    st.x += step(1., mod(st.y,2.0)) * offsetX;
+    st.y += step(1., mod(st.x,2.0)) * offsetY;
+    return fract(st);`
 },
 {
   name: 'modulateRepeat',
@@ -442,10 +440,10 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 st = _st * vec2(repeatX, repeatY);
-   st.x += step(1., mod(st.y,2.0)) + _c0.r * offsetX;
-   st.y += step(1., mod(st.x,2.0)) + _c0.g * offsetY;
-   return fract(st);`
+`    vec2 st = _st * vec2(repeatX, repeatY);
+    st.x += step(1., mod(st.y,2.0)) + _c0.r * offsetX;
+    st.y += step(1., mod(st.x,2.0)) + _c0.g * offsetY;
+    return fract(st);`
 },
 {
   name: 'repeatX',
@@ -463,10 +461,10 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 st = _st * vec2(reps, 1.0);
-   //  float f =  mod(_st.y,2.0);
-   st.y += step(1., mod(st.x,2.0))* offset;
-   return fract(st);`
+`    vec2 st = _st * vec2(reps, 1.0);
+    //  float f =  mod(_st.y,2.0);
+    st.y += step(1., mod(st.x,2.0))* offset;
+    return fract(st);`
 },
 {
   name: 'modulateRepeatX',
@@ -484,10 +482,10 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 st = _st * vec2(reps, 1.0);
-   //  float f =  mod(_st.y,2.0);
-   st.y += step(1., mod(st.x,2.0)) + _c0.r * offset;
-   return fract(st);`
+`    vec2 st = _st * vec2(reps, 1.0);
+    //  float f =  mod(_st.y,2.0);
+    st.y += step(1., mod(st.x,2.0)) + _c0.r * offset;
+    return fract(st);`
 },
 {
   name: 'repeatY',
@@ -505,10 +503,10 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 st = _st * vec2(1.0, reps);
-   //  float f =  mod(_st.y,2.0);
-   st.x += step(1., mod(st.y,2.0))* offset;
-   return fract(st);`
+`    vec2 st = _st * vec2(1.0, reps);
+    //  float f =  mod(_st.y,2.0);
+    st.x += step(1., mod(st.y,2.0))* offset;
+    return fract(st);`
 },
 {
   name: 'modulateRepeatY',
@@ -526,10 +524,10 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 st = _st * vec2(reps, 1.0);
-   //  float f =  mod(_st.y,2.0);
-   st.x += step(1., mod(st.y,2.0)) + _c0.r * offset;
-   return fract(st);`
+`    vec2 st = _st * vec2(reps, 1.0);
+    //  float f =  mod(_st.y,2.0);
+    st.x += step(1., mod(st.y,2.0)) + _c0.r * offset;
+    return fract(st);`
 },
 {
   name: 'kaleid',
@@ -542,14 +540,14 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 st = _st;
-   st -= 0.5;
-   float r = length(st);
-   float a = atan(st.y, st.x);
-   float pi = 2.*3.1416;
-   a = mod(a,pi/nSides);
-   a = abs(a-pi/nSides/2.);
-   return r*vec2(cos(a), sin(a));`
+`    vec2 st = _st;
+    st -= 0.5;
+    float r = length(st);
+    float a = atan(st.y, st.x);
+    float pi = 2.*3.1416;
+    a = mod(a,pi/nSides);
+    a = abs(a-pi/nSides/2.);
+    return r*vec2(cos(a), sin(a));`
 },
 {
   name: 'modulateKaleid',
@@ -562,13 +560,13 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 st = _st - 0.5;
-   float r = length(st);
-   float a = atan(st.y, st.x);
-   float pi = 2.*3.1416;
-   a = mod(a,pi/nSides);
-   a = abs(a-pi/nSides/2.);
-   return (_c0.r+r)*vec2(cos(a), sin(a));`
+`    vec2 st = _st - 0.5;
+    float r = length(st);
+    float a = atan(st.y, st.x);
+    float pi = 2.*3.1416;
+    a = mod(a,pi/nSides);
+    a = abs(a-pi/nSides/2.);
+    return (_c0.r+r)*vec2(cos(a), sin(a));`
 },
 {
   name: 'scroll',
@@ -597,9 +595,9 @@ export default () => [
   ],
   glsl:
 `
-   _st.x += scrollX + time*speedX;
-   _st.y += scrollY + time*speedY;
-   return fract(_st);`
+    _st.x += scrollX + time*speedX;
+    _st.y += scrollY + time*speedY;
+    return fract(_st);`
 },
 {
   name: 'scrollX',
@@ -617,8 +615,8 @@ export default () => [
     }
   ],
   glsl:
-`   _st.x += scrollX + time*speed;
-   return fract(_st);`
+`    _st.x += scrollX + time*speed;
+    return fract(_st);`
 },
 {
   name: 'modulateScrollX',
@@ -636,8 +634,8 @@ export default () => [
     }
   ],
   glsl:
-`   _st.x += _c0.r*scrollX + time*speed;
-   return fract(_st);`
+`    _st.x += _c0.r*scrollX + time*speed;
+    return fract(_st);`
 },
 {
   name: 'scrollY',
@@ -655,8 +653,8 @@ export default () => [
     }
   ],
   glsl:
-`   _st.y += scrollY + time*speed;
-   return fract(_st);`
+`    _st.y += scrollY + time*speed;
+    return fract(_st);`
 },
 {
   name: 'modulateScrollY',
@@ -674,8 +672,8 @@ export default () => [
     }
   ],
   glsl:
-`   _st.y += _c0.r*scrollY + time*speed;
-   return fract(_st);`
+`    _st.y += _c0.r*scrollY + time*speed;
+    return fract(_st);`
 },
 {
   name: 'add',
@@ -688,7 +686,7 @@ export default () => [
     }
   ],
   glsl:
-`   return (_c0+_c1)*amount + _c0*(1.0-amount);`
+`    return (_c0+_c1)*amount + _c0*(1.0-amount);`
 },
 {
   name: 'sub',
@@ -701,7 +699,7 @@ export default () => [
     }
   ],
   glsl:
-`   return (_c0-_c1)*amount + _c0*(1.0-amount);`
+`    return (_c0-_c1)*amount + _c0*(1.0-amount);`
 },
 {
   name: 'layer',
@@ -710,7 +708,7 @@ export default () => [
 
   ],
   glsl:
-`   return vec4(mix(_c0.rgb, _c1.rgb, _c1.a), clamp(_c0.a + _c1.a, 0.0, 1.0));`
+`    return vec4(mix(_c0.rgb, _c1.rgb, _c1.a), clamp(_c0.a + _c1.a, 0.0, 1.0));`
 },
 {
   name: 'blend',
@@ -723,7 +721,7 @@ export default () => [
     }
   ],
   glsl:
-`   return _c0*(1.0-amount)+_c1*amount;`
+`    return _c0*(1.0-amount)+_c1*amount;`
 },
 {
   name: 'mult',
@@ -736,7 +734,7 @@ export default () => [
     }
   ],
   glsl:
-`   return _c0*(1.0-amount)+(_c0*_c1)*amount;`
+`    return _c0*(1.0-amount)+(_c0*_c1)*amount;`
 },
 {
   name: 'diff',
@@ -745,7 +743,7 @@ export default () => [
 
   ],
   glsl:
-`   return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));`
+`    return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));`
 },
 {
   name: 'modulate',
@@ -758,8 +756,8 @@ export default () => [
     }
   ],
   glsl:
-`   //  return fract(st+(_c0.xy-0.5)*amount);
-   return _st + _c0.xy*amount;`
+`    //  return fract(st+(_c0.xy-0.5)*amount);
+    return _st + _c0.xy*amount;`
 },
 {
   name: 'modulateScale',
@@ -777,10 +775,10 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 xy = _st - vec2(0.5);
-   xy*=(1.0/vec2(offset + multiple*_c0.r, offset + multiple*_c0.g));
-   xy+=vec2(0.5);
-   return xy;`
+`    vec2 xy = _st - vec2(0.5);
+    xy*=(1.0/vec2(offset + multiple*_c0.r, offset + multiple*_c0.g));
+    xy+=vec2(0.5);
+    return xy;`
 },
 {
   name: 'modulatePixelate',
@@ -798,8 +796,8 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 xy = vec2(offset + _c0.x*multiple, offset + _c0.y*multiple);
-   return (floor(_st * xy) + 0.5)/xy;`
+`    vec2 xy = vec2(offset + _c0.x*multiple, offset + _c0.y*multiple);
+    return (floor(_st * xy) + 0.5)/xy;`
 },
 {
   name: 'modulateRotate',
@@ -817,11 +815,11 @@ export default () => [
     }
   ],
   glsl:
-`   vec2 xy = _st - vec2(0.5);
-   float angle = offset + _c0.x * multiple;
-   xy = mat2(cos(angle),-sin(angle), sin(angle),cos(angle))*xy;
-   xy += 0.5;
-   return xy;`
+`    vec2 xy = _st - vec2(0.5);
+    float angle = offset + _c0.x * multiple;
+    xy = mat2(cos(angle),-sin(angle), sin(angle),cos(angle))*xy;
+    xy += 0.5;
+    return xy;`
 },
 {
   name: 'modulateHue',
@@ -834,7 +832,7 @@ export default () => [
     }
   ],
   glsl:
-`   return _st + (vec2(_c0.g - _c0.r, _c0.b - _c0.g) * amount * 1.0/resolution);`
+`    return _st + (vec2(_c0.g - _c0.r, _c0.b - _c0.g) * amount * 1.0/resolution);`
 },
 {
   name: 'invert',
@@ -847,7 +845,7 @@ export default () => [
     }
   ],
   glsl:
-`   return vec4((1.0-_c0.rgb)*amount + _c0.rgb*(1.0-amount), _c0.a);`
+`    return vec4((1.0-_c0.rgb)*amount + _c0.rgb*(1.0-amount), _c0.a);`
 },
 {
   name: 'contrast',
@@ -860,8 +858,8 @@ export default () => [
     }
   ],
   glsl:
-`   vec4 c = (_c0-vec4(0.5))*vec4(amount) + vec4(0.5);
-   return vec4(c.rgb, _c0.a);`
+`    vec4 c = (_c0-vec4(0.5))*vec4(amount) + vec4(0.5);
+    return vec4(c.rgb, _c0.a);`
 },
 {
   name: 'brightness',
@@ -874,7 +872,7 @@ export default () => [
     }
   ],
   glsl:
-`   return vec4(_c0.rgb + vec3(amount), _c0.a);`
+`    return vec4(_c0.rgb + vec3(amount), _c0.a);`
 },
 {
   name: 'mask',
@@ -883,8 +881,8 @@ export default () => [
 
   ],
   glsl:
-  `   float a = _luminance(_c1.rgb);
-  return vec4(_c0.rgb*a, a*_c0.a);`
+`    float a = _luminance(_c1.rgb);
+    return vec4(_c0.rgb*a, a*_c0.a);`
 },
 
 {
@@ -903,8 +901,8 @@ export default () => [
     }
   ],
   glsl:
-`   float a = smoothstep(threshold-(tolerance+0.0000001), threshold+(tolerance+0.0000001), _luminance(_c0.rgb));
-   return vec4(_c0.rgb*a, a);`
+`    float a = smoothstep(threshold-(tolerance+0.0000001), threshold+(tolerance+0.0000001), _luminance(_c0.rgb));
+    return vec4(_c0.rgb*a, a);`
 },
 {
   name: 'thresh',
@@ -922,7 +920,7 @@ export default () => [
     }
   ],
   glsl:
-`   return vec4(vec3(smoothstep(threshold-(tolerance+0.0000001), threshold+(tolerance+0.0000001), _luminance(_c0.rgb))), _c0.a);`
+`    return vec4(vec3(smoothstep(threshold-(tolerance+0.0000001), threshold+(tolerance+0.0000001), _luminance(_c0.rgb))), _c0.a);`
 },
 {
   name: 'color',
@@ -950,11 +948,11 @@ export default () => [
     }
   ],
   glsl:
-`   vec4 c = vec4(r, g, b, a);
-   vec4 pos = step(0.0, c); // detect whether negative
-   // if > 0, return r * _c0
-   // if < 0 return (1.0-r) * _c0
-   return vec4(mix((1.0-_c0)*abs(c), c*_c0, pos));`
+`    vec4 c = vec4(r, g, b, a);
+    vec4 pos = step(0.0, c); // detect whether negative
+    // if > 0, return r * _c0
+    // if < 0 return (1.0-r) * _c0
+    return vec4(mix((1.0-_c0)*abs(c), c*_c0, pos));`
 },
 {
   name: 'saturate',
@@ -967,9 +965,9 @@ export default () => [
     }
   ],
   glsl:
-`   const vec3 W = vec3(0.2125, 0.7154, 0.0721);
-   vec3 intensity = vec3(dot(_c0.rgb, W));
-   return vec4(mix(intensity, _c0.rgb, amount), _c0.a);`
+`    const vec3 W = vec3(0.2125, 0.7154, 0.0721);
+    vec3 intensity = vec3(dot(_c0.rgb, W));
+    return vec4(mix(intensity, _c0.rgb, amount), _c0.a);`
 },
 {
   name: 'hue',
@@ -982,10 +980,10 @@ export default () => [
     }
   ],
   glsl:
-`   vec3 c = _rgbToHsv(_c0.rgb);
-   c.r += hue;
-   //  c.r = fract(c.r);
-   return vec4(_hsvToRgb(c), _c0.a);`
+`    vec3 c = _rgbToHsv(_c0.rgb);
+    c.r += hue;
+    //  c.r = fract(c.r);
+    return vec4(_hsvToRgb(c), _c0.a);`
 },
 {
   name: 'colorama',
@@ -998,11 +996,11 @@ export default () => [
     }
   ],
   glsl:
-`   vec3 c = _rgbToHsv(_c0.rgb);
-   c += vec3(amount);
-   c = _hsvToRgb(c);
-   c = fract(c);
-   return vec4(c, _c0.a);`
+`    vec3 c = _rgbToHsv(_c0.rgb);
+    c += vec3(amount);
+    c = _hsvToRgb(c);
+    c = fract(c);
+    return vec4(c, _c0.a);`
 },
 {
   name: 'prev',
@@ -1011,7 +1009,7 @@ export default () => [
 
   ],
   glsl:
-`   return texture2D(prevBuffer, fract(_st));`
+`    return texture2D(prevBuffer, fract(_st));`
 },
 {
   name: 'sum',
@@ -1024,12 +1022,12 @@ export default () => [
     }
   ],
   glsl:
-`   vec4 v = _c0 * scale;
-   return vec4(vec3(v.r + v.g + v.b + v.a), _c0.a);
-   }
-   float sum(vec2 _st, vec4 scale) { // vec4 is not a typo, because argument type is not overloaded
-   vec2 v = _st.xy * scale.xy;
-   return v.x + v.y;`
+`    vec4 v = _c0 * scale;
+    return vec4(vec3(v.r + v.g + v.b + v.a), _c0.a);
+  }
+    float sum(vec2 _st, vec4 scale) { // vec4 is not a typo, because argument type is not overloaded
+    vec2 v = _st.xy * scale.xy;
+    return v.x + v.y;`
 },
 {
   name: 'r',
@@ -1047,7 +1045,7 @@ export default () => [
     }
   ],
   glsl:
-`   return vec4(_c0.r * scale + offset);`
+`    return vec4(_c0.r * scale + offset);`
 },
 {
   name: 'g',
@@ -1065,7 +1063,7 @@ export default () => [
     }
   ],
   glsl:
-`   return vec4(_c0.g * scale + offset);`
+`    return vec4(_c0.g * scale + offset);`
 },
 {
   name: 'b',
@@ -1083,7 +1081,7 @@ export default () => [
     }
   ],
   glsl:
-`   return vec4(_c0.b * scale + offset);`
+`    return vec4(_c0.b * scale + offset);`
 },
 {
   name: 'a',
@@ -1101,6 +1099,6 @@ export default () => [
     }
   ],
   glsl:
-`   return vec4(_c0.a * scale + offset);`
+`    return vec4(_c0.a * scale + offset);`
 }
 ]

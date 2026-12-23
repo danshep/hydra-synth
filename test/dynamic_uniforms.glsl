@@ -1,47 +1,36 @@
 
   precision xxx float;
 
-      uniform float _hout0_u0;
-      uniform float _hout0_u1;
-      uniform float _hout1_u0;
-      uniform float _hout2_i00_u0;
-      uniform float _hout2_u1;
+  uniform float _hout2_i00_u0;
+  uniform float _hout2_u1;
+  uniform float _hout1_u0;
+  uniform float _hout0_u0;
+  uniform float _hout0_u1;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
   uniform sampler2D prevBuffer;
 
 
-
   vec4 osc(vec2 _st, float frequency, float sync, float offset) {
-         vec2 st = _st;
-   float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
-   float g = sin((st.x+time*sync)*frequency)*0.5 + 0.5;
-   float b = sin((st.x+offset/frequency+time*sync)*frequency)*0.5  + 0.5;
-   return vec4(r, g, b, 1.0);
+    vec2 st = _st;
+    float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
+    float g = sin((st.x+time*sync)*frequency)*0.5 + 0.5;
+    float b = sin((st.x+offset/frequency+time*sync)*frequency)*0.5  + 0.5;
+    return vec4(r, g, b, 1.0);
   }
-
-
 
   vec2 rotate(vec2 _st, float angle, float speed) {
-         vec2 xy = _st - vec2(0.5);
-   float ang = angle + speed *time;
-   xy = mat2(cos(ang),-sin(ang), sin(ang),cos(ang))*xy;
-   xy += 0.5;
-   return xy;
+    vec2 xy = _st - vec2(0.5);
+    float ang = angle + speed *time;
+    xy = mat2(cos(ang),-sin(ang), sin(ang),cos(ang))*xy;
+    xy += 0.5;
+    return xy;
   }
 
-
-
-  vec4 blend(vec4 _c0, vec4 _c1, float amount) {
-         return _c0*(1.0-amount)+_c1*amount;
-  }
-
-
-
-    //	Simplex 3D Noise
-    //	by Ian McEwan, Ashima Arts
-    vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
+  //	Simplex 3D Noise
+  //	by Ian McEwan, Ashima Arts
+  vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
   vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
 
   float _noise(vec3 v){
@@ -113,19 +102,17 @@
                                   dot(p2,x2), dot(p3,x3) ) );
   }
 
-
-
   vec4 noise(vec2 _st, float scale, float offset) {
-         return vec4(vec3(_noise(vec3(_st*scale, offset*time))), 1.0);
+    return vec4(vec3(_noise(vec3(_st*scale, offset*time))), 1.0);
   }
 
+  vec4 blend(vec4 _c0, vec4 _c1, float amount) {
+    return _c0*(1.0-amount)+_c1*amount;
+  }
 
-
-        vec4 _hout2(vec2 st) {
-          return blend(osc(rotate(st,_hout1_u0,0.),_hout0_u0,_hout0_u1,0.),noise(st,_hout2_i00_u0,0.1),_hout2_u1);
-        }
-
-
+  vec4 _hout2(vec2 st) {
+    return blend(osc(rotate(st,_hout1_u0,0.),_hout0_u0,_hout0_u1,0.),noise(st,_hout2_i00_u0,0.1),_hout2_u1);
+  }
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;

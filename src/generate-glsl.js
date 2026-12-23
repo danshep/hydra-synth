@@ -24,7 +24,7 @@ function generatePass(transforms, synth) {
         if(globalFunction) {
           globalFunctionNames.add(dependency);
           dependencies = [...globalFunction.dependencies, ...dependencies]
-          glslFunctions.push(globalFunction.glsl);
+          glslFunctions.unshift(globalFunction.glsl);
         } else {
           throw new Error("Missing global function " + dependency);        
         }
@@ -144,9 +144,9 @@ export class GlslFunctionContext {
   }
   /** @param {GlslFunctionContext} other */
   add(other) {
-    this.glslFunctions = other.glslFunctions.concat(this.glslFunctions)
-    this.globalFunctions = other.globalFunctions.concat(this.globalFunctions)
-    this.uniforms = other.uniforms.concat(this.uniforms)
+    this.glslFunctions.push(...other.glslFunctions)
+    this.globalFunctions.push(...other.globalFunctions)
+    this.uniforms.push(...other.uniforms)
   }
 }
 
@@ -197,7 +197,7 @@ export class GlslFunction {
   }`,`
   ${transform.transform.returnType} ${prefix}_cf(${glargs_params}) {
     #define CF ${prefix}_in
-    ${transform.transform.glsl}
+${transform.transform.glsl}
     #undef CF
   }`);
     return new GlslFunction({
@@ -243,7 +243,7 @@ export class GlslFunction {
         name: this.name,
         args: this.args,
         dependencies: newArgs.dependencies,
-        upstream: [...this.upstream, new GlslFunction(newArgs)]
+        upstream: [new GlslFunction(newArgs), ...this.upstream]
       })
     } else {
       return new GlslFunction(newArgs);

@@ -256,8 +256,7 @@ describe('compiled fragment shaders', () => {
       ],
       dependencies: ['scale'],
       glsl: `
-        return scale(_st, 1.0/amount, 1.0, 1.0, 0.5);
-      `
+    return scale(_st, 1.0/amount, 1.0, 1.0, 0.5);`
     })
     const g = factory.generators
     verifyGsls(  
@@ -281,10 +280,9 @@ describe('compiled fragment shaders', () => {
       type: 'colorf',
       inputs: [],
       glsl: `
-        vec4 c0 = CF(_st);
-        vec4 c1 = CF(vec2(1.0-_st.x, _st.y));
-        return (c0+c1)/2.0;
-      `
+    vec4 c0 = CF(_st);
+    vec4 c1 = CF(vec2(1.0-_st.x, _st.y));
+    return (c0+c1)/2.0;`
     })
     const g = factory.generators
     verifyGsls(  
