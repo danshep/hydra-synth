@@ -15,7 +15,7 @@ import arrayUtils from './lib/array-utils.js'
 function generatePass(transforms, synth) {
     const newFunction = generateGlsl(transforms, '_hout')
     const globalFunctionNames = new Set();
-    var glslFunctions = [...newFunction.dependencies.glslFunctions]
+    var glslFunctions = []
     var dependencies = [...newFunction.dependencies.globalFunctions];
     while(dependencies.length > 0) {
       const dependency = dependencies.shift();
@@ -34,33 +34,28 @@ function generatePass(transforms, synth) {
     let uniforms = Object.values(Object.fromEntries(newFunction.dependencies.uniforms.map((uniform) => [uniform.name, uniform])));
     const fragColor = newFunction.glsl('st');
     const frag = `
-  ${uniforms.map((uniform) => {
-    let type = uniform.type
-    switch (uniform.type) {
-      case 'texture':
-        type = 'sampler2D'
-        break
-    }
-    return `
-      uniform ${type} ${uniform.name};`
-  }).join('')}
+${uniforms.map((uniform) => {
+  let type = uniform.type
+  switch (uniform.type) {
+    case 'texture':
+      type = 'sampler2D'
+      break
+  }
+  return `
+  uniform ${type} ${uniform.name};`
+}).join('')}
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
   uniform sampler2D prevBuffer;
 
-  ${glslFunctions.map((glsl) => {
-    return `
-            ${glsl}
-          `
-  }).join('')}
+${glslFunctions.join('\n')}
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
     gl_FragColor = ${fragColor};
-  }
-  `
+  }`
     /** @type {Record<string,Uniform['value']>} */
     const uniforms2 = Object.fromEntries(uniforms.map((u) => [u.name, u.value]))
     return {
@@ -128,7 +123,7 @@ function transformArgs(transform, prefix) {
   }    
 }
 
-class GlslFunctionContext {
+export class GlslFunctionContext {
   /** @type {string[]} */
   glslFunctions;
   /** @type {string[]} */
@@ -155,12 +150,12 @@ class GlslFunctionContext {
   }
 }
 
-class GlslFunction {
+export class GlslFunction {
   /** @type {string} */
   name;
   /** @type {string[]} */
   args;
-  /** @type {{glsl: (position: string) => string}} */
+  /** @type {GlslFunction[]} */
   upstream;
   /** @type {GlslFunctionContext} */
   dependencies;
@@ -174,13 +169,17 @@ class GlslFunction {
   constructor({name, args, upstream, dependencies}) {
     this.name = name;
     this.args = args;
-    this.upstream = upstream || {glsl: (x) => x};
+    this.upstream = upstream || [];
     this.dependencies = dependencies;
     console.log(JSON.stringify(this));
   }
-  /** @param {string} position*/
+  /** 
+   * @param {string} position
+   * @returns {string}
+   **/
   glsl(position) {
-    return `${this.name}(${this.args.reduce((x,a)=>`${x},${a}`, this.upstream.glsl(position))})`
+    const input = this.upstream.reduce((x,up)=>up.glsl(x),position);
+    return `${this.name}(${this.args.reduce((x,a)=>`${x},${a}`, input)})`
   }
   /**
    * @param {object} obj
@@ -195,15 +194,12 @@ class GlslFunction {
     dependencies.glslFunctions.push(`
   ${transform.transform.returnType} ${prefix}_in(vec2 st) {
     return ${this.glsl('st')};
-  }
-        `,
-        `
+  }`,`
   ${transform.transform.returnType} ${prefix}_cf(${glargs_params}) {
     #define CF ${prefix}_in
     ${transform.transform.glsl}
     #undef CF
-  }
-        `);
+  }`);
     return new GlslFunction({
       name: `${prefix}_cf`, 
       args: args, 
@@ -226,7 +222,7 @@ class GlslFunction {
     const inputType = transform.transform.inputs[0].type;
     var upstream;
     if(inputType == 'vec4') {
-      upstream = this
+      upstream = [this]
     } else if(inputType == 'vec2') {
       //upstream = prev.upstream;
     } else {
@@ -236,10 +232,9 @@ class GlslFunction {
     dependencies.add(this.dependencies);
     if(has_transform) {
       dependencies.glslFunctions.push(`
-        ${transform.transform.returnType} ${prefix}(vec2 st) {
-          return ${new GlslFunction(newArgs).glsl('st')};
-        }
-      `
+  ${transform.transform.returnType} ${prefix}(vec2 st) {
+    return ${new GlslFunction(newArgs).glsl('st')};
+  }`
       )
       newArgs = {name: prefix, args:[], dependencies}
     }
@@ -248,7 +243,7 @@ class GlslFunction {
         name: this.name,
         args: this.args,
         dependencies: newArgs.dependencies,
-        upstream: {glsl: (st) => new GlslFunction(newArgs).glsl(st) }
+        upstream: [...this.upstream, new GlslFunction(newArgs)]
       })
     } else {
       return new GlslFunction(newArgs);

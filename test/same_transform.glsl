@@ -1,13 +1,13 @@
 
   precision xxx float;
-  
+
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
   uniform sampler2D prevBuffer;
 
-  
-            
+
+
   vec4 osc(vec2 _st, float frequency, float sync, float offset) {
          vec2 st = _st;
    float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
@@ -16,8 +16,8 @@
    return vec4(r, g, b, 1.0);
   }
 
-          
-            
+
+
   vec2 rotate(vec2 _st, float angle, float speed) {
          vec2 xy = _st - vec2(0.5);
    float ang = angle + speed *time;
@@ -26,11 +26,10 @@
    return xy;
   }
 
-          
+
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
     gl_FragColor = osc(rotate(rotate(rotate(st,0.3,0.),0.2,0.),0.1,0.),60.,0.1,0.);
   }
-  

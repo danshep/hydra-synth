@@ -112,12 +112,10 @@ class GeneratorFactory {
           this.globalFunctions[obj.name] = {
             name: obj.name,
             dependencies: dependencies,
-            glsl: 
-`
+            glsl: `
   ${t.returnType} ${obj.name}(${args}) {
       ${obj.glsl}
-  }
-`
+  }`
           }
           dependencies = [obj.name]
         }

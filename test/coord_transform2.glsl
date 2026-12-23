@@ -1,13 +1,13 @@
 
   precision xxx float;
-  
+
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
   uniform sampler2D prevBuffer;
 
-  
-            
+
+
   vec4 osc(vec2 _st, float frequency, float sync, float offset) {
          vec2 st = _st;
    float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
@@ -16,8 +16,8 @@
    return vec4(r, g, b, 1.0);
   }
 
-          
-            
+
+
   vec2 rotate(vec2 _st, float angle, float speed) {
          vec2 xy = _st - vec2(0.5);
    float ang = angle + speed *time;
@@ -26,14 +26,14 @@
    return xy;
   }
 
-          
-            
+
+
   vec4 blend(vec4 _c0, vec4 _c1, float amount) {
          return _c0*(1.0-amount)+_c1*amount;
   }
 
-          
-            
+
+
     //	Simplex 3D Noise
     //	by Ian McEwan, Ashima Arts
     vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
@@ -107,24 +107,23 @@
     return 42.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1),
                                   dot(p2,x2), dot(p3,x3) ) );
   }
-    
-          
-            
+
+
+
   vec4 noise(vec2 _st, float scale, float offset) {
          return vec4(vec3(_noise(vec3(_st*scale, offset*time))), 1.0);
   }
 
-          
-            
+
+
         vec4 _hout2(vec2 st) {
           return blend(osc(rotate(st,0.5,0.),10.,0.1,0.),noise(st,4.,0.1),0.3);
         }
-      
-          
+
+
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
     gl_FragColor = _hout2(st);
   }
-  

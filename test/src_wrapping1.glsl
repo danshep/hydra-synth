@@ -1,14 +1,14 @@
 
   precision xxx float;
-  
+
       uniform sampler2D _hout1_i00_u0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
   uniform sampler2D prevBuffer;
 
-  
-            
+
+
   vec4 osc(vec2 _st, float frequency, float sync, float offset) {
          vec2 st = _st;
    float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
@@ -17,30 +17,29 @@
    return vec4(r, g, b, 1.0);
   }
 
-          
-            
+
+
   vec4 diff(vec4 _c0, vec4 _c1) {
          return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));
   }
 
-          
-            
+
+
   vec4 src(vec2 _st, sampler2D tex) {
          //  vec2 uv = gl_FragCoord.xy/vec2(1280., 720.);
    return texture2D(tex, fract(_st));
   }
 
-          
-            
+
+
         vec4 _hout1(vec2 st) {
           return diff(osc(st,30.,0.1,0.),src(st,_hout1_i00_u0));
         }
-      
-          
+
+
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
     gl_FragColor = _hout1(st);
   }
-  

@@ -1,13 +1,11 @@
 
   precision xxx float;
-  
+
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
   uniform sampler2D prevBuffer;
 
-  
-            
   vec4 voronoi(vec2 _st, float scale, float speed, float blending) {
          vec3 color = vec3(.0);
    // Scale
@@ -37,18 +35,14 @@
    return vec4(color, 1.0);
   }
 
-          
-            
   vec2 scale(vec2 _st, float amount, float xMult, float yMult, float offsetX, float offsetY) {
          vec2 xy = _st - vec2(offsetX, offsetY);
    xy*=(1.0/vec2(amount*xMult, amount*yMult));
    xy+=vec2(offsetX, offsetY);
    return xy;
-   
+
   }
 
-          
-            
   vec2 modulateScale(vec2 _st, vec4 _c0, float multiple, float offset) {
          vec2 xy = _st - vec2(0.5);
    xy*=(1.0/vec2(offset + multiple*_c0.r, offset + multiple*_c0.g));
@@ -56,8 +50,6 @@
    return xy;
   }
 
-          
-            
   vec4 osc(vec2 _st, float frequency, float sync, float offset) {
          vec2 st = _st;
    float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
@@ -66,42 +58,29 @@
    return vec4(r, g, b, 1.0);
   }
 
-          
-            
-        vec2 _hout2(vec2 st) {
-          return modulateScale(st,osc(st,2.,0.1,0.),0.5,1.);
-        }
-      
-          
-            
+  vec2 _hout2(vec2 st) {
+    return modulateScale(st,osc(st,2.,0.1,0.),0.5,1.);
+  }
+
   vec2 scrollX(vec2 _st, float scrollX, float speed) {
          _st.x += scrollX + time*speed;
    return fract(_st);
   }
 
-          
-            
   vec4 add(vec4 _c0, vec4 _c1, float amount) {
          return (_c0+_c1)*amount + _c0*(1.0-amount);
   }
 
-          
-            
   vec4 solid(vec2 _st, float r, float g, float b, float a) {
          return vec4(r, g, b, a);
   }
 
-          
-            
-        vec4 _hout4(vec2 st) {
-          return add(voronoi(scale(_hout2(scrollX(st,0.1,0.)),1.5,1.,1.,0.5,0.5),10.,0.3,0.3),solid(st,0.2,0.,0.4,1.),0.8);
-        }
-      
-          
+  vec4 _hout4(vec2 st) {
+    return add(voronoi(scale(_hout2(scrollX(st,0.1,0.)),1.5,1.,1.,0.5,0.5),10.,0.3,0.3),solid(st,0.2,0.,0.4,1.),0.8);
+  }
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
     gl_FragColor = _hout4(st);
   }
-  

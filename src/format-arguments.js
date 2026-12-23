@@ -38,7 +38,7 @@ export default function formatArguments(transform) {
     }
 
     if (input.type === 'vec4') {
-      if (!(value.type === "GlslSource" || value.getTexture)) {
+      if (!(value.transforms || value.getTexture)) {
         throw new Error("Arguments must be a texture or GlslSource")
       }
     }

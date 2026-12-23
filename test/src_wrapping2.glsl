@@ -1,14 +1,14 @@
 
   precision xxx float;
-  
+
       uniform sampler2D _hout1_i00_u0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
   uniform sampler2D prevBuffer;
 
-  
-            
+
+
   vec4 voronoi(vec2 _st, float scale, float speed, float blending) {
          vec3 color = vec3(.0);
    // Scale
@@ -38,31 +38,30 @@
    return vec4(color, 1.0);
   }
 
-          
-            
+
+
   vec2 modulate(vec2 _st, vec4 _c0, float amount) {
          //  return fract(st+(_c0.xy-0.5)*amount);
    return _st + _c0.xy*amount;
   }
 
-          
-            
+
+
   vec4 src(vec2 _st, sampler2D tex) {
          //  vec2 uv = gl_FragCoord.xy/vec2(1280., 720.);
    return texture2D(tex, fract(_st));
   }
 
-          
-            
+
+
         vec2 _hout1(vec2 st) {
           return modulate(st,src(st,_hout1_i00_u0),0.05);
         }
-      
-          
+
+
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
     gl_FragColor = voronoi(_hout1(st),5.,0.3,0.3);
   }
-  

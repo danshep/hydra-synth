@@ -1,13 +1,13 @@
 
   precision xxx float;
-  
+
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
   uniform sampler2D prevBuffer;
 
-  
-            
+
+
   vec4 osc(vec2 _st, float frequency, float sync, float offset) {
          vec2 st = _st;
    float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
@@ -16,8 +16,8 @@
    return vec4(r, g, b, 1.0);
   }
 
-          
-            
+
+
   vec2 rotate(vec2 _st, float angle, float speed) {
          vec2 xy = _st - vec2(0.5);
    float ang = angle + speed *time;
@@ -26,8 +26,8 @@
    return xy;
   }
 
-          
-            
+
+
   vec2 kaleid(vec2 _st, float nSides) {
          vec2 st = _st;
    st -= 0.5;
@@ -39,7 +39,7 @@
    return r*vec2(cos(a), sin(a));
   }
 
-          
+
             vec3 _rgbToHsv(vec3 c){
             vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
             vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -49,15 +49,15 @@
             float e = 1.0e-10;
             return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
         }
-          
+
             vec3 _hsvToRgb(vec3 c){
         vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
         vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
         return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
     }
 
-          
-            
+
+
   vec4 colorama(vec4 _c0, float amount) {
          vec3 c = _rgbToHsv(_c0.rgb);
    c += vec3(amount);
@@ -66,11 +66,10 @@
    return vec4(c, _c0.a);
   }
 
-          
+
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
     gl_FragColor = colorama(osc(rotate(kaleid(st,5.),0.8,0.),60.,0.1,0.5),0.1);
   }
-  
