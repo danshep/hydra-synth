@@ -13,12 +13,42 @@ import { GlslChain, UniqueNameGenerator, GlslFunctionContext } from '../src/gene
 
 describe('compiled fragment shaders', () => {
   test('basic function', () => {
-    const f = new GlslChain({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
-    assert.strictEqual("src(st)", f.glsl('st'))
+    const f = new GlslChain([{
+      name: 'osc',
+      synth: {
+        generators: {}
+      },
+      transform: {
+        name: 'osc',
+        type: 'src',
+        returnType: 'vec4',
+        inputs: [
+          {type: 'vec2', name: '_st'}
+        ],
+        fixedArgs: 1,
+        dependencies: ['osc'],
+      }
+    }])
+    assert.strictEqual("osc(st)", f.glsl())
   })
   test('chain a scale function', () => {
-    var f = new GlslChain({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
-    f = f.applyTransform({
+    var f = new GlslChain([{
+      name: 'osc',
+      synth: {
+        generators: {}
+      },
+      transform: {
+        name: 'osc',
+        type: 'src',
+        returnType: 'vec4',
+        inputs: [
+          {type: 'vec2', name: '_st'}
+        ],
+        fixedArgs: 1,
+        dependencies: ['osc'],
+      }
+    },
+    {
       name: 'scale',
       synth: {
         generators: {}
@@ -30,18 +60,36 @@ describe('compiled fragment shaders', () => {
         inputs: [
           {type: 'vec2', name: '_st'}
         ],
+        fixedArgs: 1,
         dependencies: ['scale'],
       }
-    }, 'hout')
-    assert.strictEqual("src(scale(st))", f.glsl('st'))
+    }])
+    assert.strictEqual("osc(scale(st))", f.glsl())
   })
   test('chain a modulatescale function', () => {
     const unique = new UniqueNameGenerator();
     const synth = {
       generators: {}
     };
-    var f = new GlslChain({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
-    f = f.applyTransform({
+    var f = new GlslChain([
+    {
+      name: 'osc',
+      synth: {
+        generators: {}
+      },
+      userArgs: [],
+      transform: {
+        name: 'osc',
+        type: 'src',
+        returnType: 'vec4',
+        inputs: [
+          {type: 'vec2', name: '_st'}
+        ],
+        fixedArgs: 1,
+        dependencies: ['osc'],
+      }
+    },      
+    {
       name: 'modulateScale',
       synth: synth,
       userArgs: [
@@ -52,6 +100,7 @@ describe('compiled fragment shaders', () => {
             name: 'src',
             type: 'src',
             returnType: 'vec4',
+            fixedArgs: 1,
             inputs: [
               {type: 'vec2', name: '_st'},
             ],
@@ -68,28 +117,48 @@ describe('compiled fragment shaders', () => {
           {type: 'vec2', name: '_st'},
           {type: 'vec4', name: '_c0'},
         ],
+        fixedArgs: 1,
         dependencies: ['modulateScale'],
       }
-    }, unique)
-    assert.strictEqual("src(modulateScale(st,src(st)))", f.glsl())
+    }])
+    assert.strictEqual("osc(modulateScale(st,src(st)))", f.glsl())
   })
   test('chain a modulatescale and a scale function', () => {
     const unique = new UniqueNameGenerator();
     const synth = {
       generators: {}
     };
-    var f = new GlslChain({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
-    f = f.applyTransform({
+    var f = new GlslChain([
+    {
+      name: 'osc',
+      synth: {
+        generators: {}
+      },
+      userArgs: [],
+      transform: {
+        name: 'osc',
+        type: 'src',
+        returnType: 'vec4',
+        inputs: [
+          {type: 'vec2', name: '_st'}
+        ],
+        fixedArgs: 1,
+        dependencies: ['osc'],
+      }
+    },      
+    {
       name: 'modulateScale',
       synth: synth,
       userArgs: [
         {transforms: [{
           name: 'src',
           synth: synth,
+          userArgs: [],
           transform: {
             name: 'src',
             type: 'src',
             returnType: 'vec4',
+            fixedArgs: 1,
             inputs: [
               {type: 'vec2', name: '_st'},
             ],
@@ -100,16 +169,16 @@ describe('compiled fragment shaders', () => {
       transform: {
         name: 'modulateScale',
         type: 'combineCoord',
-        synth: synth,
-        returnType: 'vec2',
+        returnType: 'vec2',        
         inputs: [
           {type: 'vec2', name: '_st'},
           {type: 'vec4', name: '_c0'},
         ],
+        fixedArgs: 1,
         dependencies: ['modulateScale'],
       }
-    }, unique)
-    f = f.applyTransform({
+    },
+    {
       name: 'scale',
       synth: synth,
       userArgs: [
@@ -122,10 +191,11 @@ describe('compiled fragment shaders', () => {
         inputs: [
           {type: 'vec2', name: '_st'},
         ],
+        fixedArgs: 1,
         dependencies: ['scale'],
       }
-    }, unique)
-    assert.strictEqual(f.glsl(), "src(modulateScale_0(scale(st)))")
+    }])
+    assert.strictEqual(f.glsl(), "osc(modulateScale_0(scale(st)))")
     assert.strictEqual(f.dependencies.glslFunctions[0], `
   vec2 modulateScale_0(vec2 st) {
     return modulateScale(st,src(st));

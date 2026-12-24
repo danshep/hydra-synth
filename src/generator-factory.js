@@ -145,7 +145,7 @@ function markAsHydraFunction (func, name) {
   func.hydraFunctionName = name
 }
 
-/** @satisfies {Record<string,{returnType: string, args: InputType[], fixedArgs?: number}>} */
+/** @satisfies {Record<string,{returnType: string, args: InputType[], fixedArgs?: number, usesUniqueName?: boolean}>} */
 const typeLookup = {
   'src': {
     returnType: 'vec4',

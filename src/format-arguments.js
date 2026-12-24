@@ -80,7 +80,7 @@ export default function formatArguments(transform) {
           return {...base, value: value};
         }
       }
-      throw new Error("${transform.name}() expected to receive a vec, texture or transform")
+      throw new Error(`${transform.name}() expected to receive a vec, texture or transform`)
     } else if (input.type === 'sampler2D') {
       // typedArg.tex = typedArg.value
       var x = value
