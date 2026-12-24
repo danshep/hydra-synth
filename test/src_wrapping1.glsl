@@ -1,7 +1,7 @@
 
   precision xxx float;
 
-  uniform sampler2D _hout1_i00_u0;
+  uniform sampler2D tex_0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -25,12 +25,12 @@
     return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));
   }
 
-  vec4 _hout1(vec2 st) {
-    return diff(osc(st,30.,0.1,0.),src(st,_hout1_i00_u0));
+  vec4 diff_0(vec2 st) {
+    return diff(osc(st,30.,0.1,0.),src(st,tex_0));
   }
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = _hout1(st);
+    gl_FragColor = diff_0(st);
   }

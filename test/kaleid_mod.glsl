@@ -1,7 +1,7 @@
 
   precision xxx float;
 
-  uniform sampler2D _hout1_i00_u0;
+  uniform sampler2D tex_0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -27,12 +27,12 @@
     return (_c0.r+r)*vec2(cos(a), sin(a));
   }
 
-  vec2 _hout1(vec2 st) {
-    return modulateKaleid(st,src(st,_hout1_i00_u0),3.);
+  vec2 modulateKaleid_0(vec2 st) {
+    return modulateKaleid(st,src(st,tex_0),3.);
   }
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = gradient(_hout1(st),1.);
+    gl_FragColor = gradient(modulateKaleid_0(st),1.);
   }

@@ -1,11 +1,11 @@
 
   precision xxx float;
 
-  uniform float _hout2_i00_u0;
-  uniform float _hout2_u1;
-  uniform float _hout1_u0;
-  uniform float _hout0_u0;
-  uniform float _hout0_u1;
+  uniform float scale_0;
+  uniform float amount_0;
+  uniform float angle_0;
+  uniform float frequency_0;
+  uniform float sync_0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -110,12 +110,12 @@
     return _c0*(1.0-amount)+_c1*amount;
   }
 
-  vec4 _hout2(vec2 st) {
-    return blend(osc(rotate(st,_hout1_u0,0.),_hout0_u0,_hout0_u1,0.),noise(st,_hout2_i00_u0,0.1),_hout2_u1);
+  vec4 blend_0(vec2 st) {
+    return blend(osc(rotate(st,angle_0,0.),frequency_0,sync_0,0.),noise(st,scale_0,0.1),amount_0);
   }
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = _hout2(st);
+    gl_FragColor = blend_0(st);
   }

@@ -40,7 +40,7 @@ const verifyGsls = function(output, filename) {
   // run tests with UPDATE_GLSL env set to regenerate the same files
   if(process.env['UPDATE_GLSL']) writeFileSync(fileUrl, input);
   const data = readFileSync(fileUrl).toString();
-  assert.strictEqual(input, data);
+  assert.strictEqual(input, data, `glsl does not match ${filename}`);
 }
 
 describe('compiled fragment shaders', () => {

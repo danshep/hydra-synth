@@ -9,7 +9,7 @@ import assert from 'assert';
 import { describe, it } from 'node:test';
 import { readFileSync, writeFileSync } from 'fs';
 
-import { GlslChain, GlslFunction, GlslFunctionContext } from '../src/generate-glsl.js';
+import { GlslChain, UniqueNameGenerator, GlslFunctionContext } from '../src/generate-glsl.js';
 
 describe('compiled fragment shaders', () => {
   test('basic function', () => {
@@ -36,6 +36,7 @@ describe('compiled fragment shaders', () => {
     assert.strictEqual("src(scale(st))", f.glsl('st'))
   })
   test('chain a modulatescale function', () => {
+    const unique = new UniqueNameGenerator();
     const synth = {
       generators: {}
     };
@@ -69,15 +70,16 @@ describe('compiled fragment shaders', () => {
         ],
         dependencies: ['modulateScale'],
       }
-    }, 'hout')
-    assert.strictEqual("src(hout(st))", f.glsl('st'))
+    }, unique)
+    assert.strictEqual("src(modulateScale_0(st))", f.glsl())
     assert.strictEqual(`
-  vec2 hout(vec2 st) {
+  vec2 modulateScale_0(vec2 st) {
     return modulateScale(st,src(st));
   }`
     , f.dependencies.glslFunctions[0])
   })
   test('chain a modulatescale and a scale function', () => {
+    const unique = new UniqueNameGenerator();
     const synth = {
       generators: {}
     };
@@ -111,7 +113,7 @@ describe('compiled fragment shaders', () => {
         ],
         dependencies: ['modulateScale'],
       }
-    }, 'hout')
+    }, unique)
     f = f.applyTransform({
       name: 'scale',
       synth: synth,
@@ -127,11 +129,11 @@ describe('compiled fragment shaders', () => {
         ],
         dependencies: ['scale'],
       }
-    }, 'hout')
-    assert.strictEqual("src(hout(scale(st)))", f.glsl('st'))
+    }, unique)
+    assert.strictEqual("src(modulateScale_0(scale(st)))", f.glsl())
     assert.strictEqual(
       `
-  vec2 hout(vec2 st) {
+  vec2 modulateScale_0(vec2 st) {
     return modulateScale(st,src(st));
   }`
     , f.dependencies.glslFunctions[0])

@@ -1,7 +1,7 @@
 
   precision xxx float;
 
-  uniform sampler2D _hout1_i00_u0;
+  uniform sampler2D tex_0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -47,12 +47,12 @@
     return _st + _c0.xy*amount;
   }
 
-  vec2 _hout1(vec2 st) {
-    return modulate(st,src(st,_hout1_i00_u0),0.05);
+  vec2 modulate_0(vec2 st) {
+    return modulate(st,src(st,tex_0),0.05);
   }
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = voronoi(_hout1(st),5.,0.3,0.3);
+    gl_FragColor = voronoi(modulate_0(st),5.,0.3,0.3);
   }

@@ -1,7 +1,7 @@
 
   precision xxx float;
 
-  uniform float _hout3_u0;
+  uniform float amount_0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -32,12 +32,12 @@
     return xy;
   }
 
-  vec4 _hout2_in(vec2 st) {
+  vec4 flipMerge_0_in(vec2 st) {
     return shape(rotate(st,0.2,0.),3.,0.3,0.01);
   }
 
-  vec4 _hout2_cf(vec2 _st) {
-    #define CF _hout2_in
+  vec4 flipMerge_0(vec2 _st) {
+    #define CF flipMerge_0_in
 
     vec4 c0 = CF(_st);
     vec4 c1 = CF(vec2(1.0-_st.x, _st.y));
@@ -48,5 +48,5 @@
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = _hout2_cf(scale(st,_hout3_u0,1.,1.,0.5,0.5));
+    gl_FragColor = flipMerge_0(scale(st,amount_0,1.,1.,0.5,0.5));
   }
