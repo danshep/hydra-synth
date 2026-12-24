@@ -19,16 +19,8 @@
     return vec4(r, g, b, 1.0);
   }
 
-  vec4 blend_0(vec2 st) {
-    return blend(osc(st,2.,0.1,0.),osc(st,3.,0.1,0.),0.5);
-  }
-
-  vec4 blend_1(vec2 st) {
-    return blend(osc(st,1.,0.1,0.),blend_0(st),0.25);
-  }
-
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = blend_1(st);
+    gl_FragColor = blend(osc(st,1.,0.1,0.),blend(osc(st,2.,0.1,0.),osc(st,3.,0.1,0.),0.5),0.25);
   }

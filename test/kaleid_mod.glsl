@@ -27,12 +27,8 @@
     return texture2D(tex, fract(_st));
   }
 
-  vec2 modulateKaleid_0(vec2 st) {
-    return modulateKaleid(st,src(st,tex_0),3.);
-  }
-
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = gradient(modulateKaleid_0(st),1.);
+    gl_FragColor = gradient(modulateKaleid(st,src(st,tex_0),3.),1.);
   }

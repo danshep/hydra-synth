@@ -71,12 +71,7 @@ describe('compiled fragment shaders', () => {
         dependencies: ['modulateScale'],
       }
     }, unique)
-    assert.strictEqual("src(modulateScale_0(st))", f.glsl())
-    assert.strictEqual(`
-  vec2 modulateScale_0(vec2 st) {
-    return modulateScale(st,src(st));
-  }`
-    , f.dependencies.glslFunctions[0])
+    assert.strictEqual("src(modulateScale(st,src(st)))", f.glsl())
   })
   test('chain a modulatescale and a scale function', () => {
     const unique = new UniqueNameGenerator();
@@ -130,12 +125,10 @@ describe('compiled fragment shaders', () => {
         dependencies: ['scale'],
       }
     }, unique)
-    assert.strictEqual("src(modulateScale_0(scale(st)))", f.glsl())
-    assert.strictEqual(
-      `
+    assert.strictEqual(f.glsl(), "src(modulateScale_0(scale(st)))")
+    assert.strictEqual(f.dependencies.glslFunctions[0], `
   vec2 modulateScale_0(vec2 st) {
     return modulateScale(st,src(st));
-  }`
-    , f.dependencies.glslFunctions[0])
+  }`)
   })   
 })

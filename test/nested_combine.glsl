@@ -78,20 +78,8 @@
     return vec4(_st, sin(time*speed), 1.0);
   }
 
-  vec2 modulateScale_0(vec2 st) {
-    return modulateScale(st,osc(st,2.,0.1,0.),0.4,1.);
-  }
-
-  vec4 mask_0(vec2 st) {
-    return mask(voronoi(st,10.,0.4,0.3),shape(modulateScale_0(st),5.,0.3,0.01));
-  }
-
-  vec4 mult_0(vec2 st) {
-    return mult(mask_0(st),gradient(st,0.2),0.6);
-  }
-
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = mult_0(st);
+    gl_FragColor = mult(mask(voronoi(st,10.,0.4,0.3),shape(modulateScale(st,osc(st,2.,0.1,0.),0.4,1.),5.,0.3,0.01)),gradient(st,0.2),0.6);
   }

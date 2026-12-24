@@ -25,12 +25,8 @@
     return texture2D(tex, fract(_st));
   }
 
-  vec4 diff_0(vec2 st) {
-    return diff(osc(st,30.,0.1,0.),src(st,tex_0));
-  }
-
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = diff_0(st);
+    gl_FragColor = diff(osc(st,30.,0.1,0.),src(st,tex_0));
   }

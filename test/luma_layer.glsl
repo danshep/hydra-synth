@@ -35,12 +35,8 @@
     return vec4(_c0.rgb*a, a);
   }
 
-  vec4 layer_0(vec2 st) {
-    return layer(src(st,tex_0),luma(osc(st,30.,0.1,0.),0.5,0.1));
-  }
-
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = layer_0(st);
+    gl_FragColor = layer(src(st,tex_0),luma(osc(st,30.,0.1,0.),0.5,0.1));
   }

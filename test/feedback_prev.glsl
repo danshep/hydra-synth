@@ -23,12 +23,8 @@
     return texture2D(prevBuffer, fract(_st));
   }
 
-  vec4 blend_0(vec2 st) {
-    return blend(osc(st,40.,0.1,0.),prev(st),0.7);
-  }
-
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = blend_0(st);
+    gl_FragColor = blend(osc(st,40.,0.1,0.),prev(st),0.7);
   }

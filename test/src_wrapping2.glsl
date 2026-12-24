@@ -47,12 +47,8 @@
     return texture2D(tex, fract(_st));
   }
 
-  vec2 modulate_0(vec2 st) {
-    return modulate(st,src(st,tex_0),0.05);
-  }
-
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = voronoi(modulate_0(st),5.,0.3,0.3);
+    gl_FragColor = voronoi(modulate(st,src(st,tex_0),0.05),5.,0.3,0.3);
   }

@@ -136,20 +136,8 @@
     return fract(st);
   }
 
-  vec4 blend_0(vec2 st) {
-    return blend(noise(rotate(st,0.7,0.),3.,0.1),src(st,tex_0),0.5);
-  }
-
-  vec2 modulate_0(vec2 st) {
-    return modulate(st,blend_0(st),0.6);
-  }
-
-  vec4 diff_0(vec2 st) {
-    return diff(osc(modulate_0(st),4.,0.1,0.),shape(repeat(st,3.,3.,0.,0.),4.,0.3,0.01));
-  }
-
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = diff_0(st);
+    gl_FragColor = diff(osc(modulate(st,blend(noise(rotate(st,0.7,0.),3.,0.1),src(st,tex_0),0.5),0.6),4.,0.1,0.),shape(repeat(st,3.,3.,0.,0.),4.,0.3,0.01));
   }
