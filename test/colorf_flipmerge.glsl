@@ -32,12 +32,12 @@
     return xy;
   }
 
-  vec4 flipMerge_0_in(vec2 st) {
+  vec4 shape_0(vec2 st) {
     return shape(rotate(st,0.2,0.),3.,0.3,0.01);
   }
 
   vec4 flipMerge_0(vec2 _st) {
-    #define CF flipMerge_0_in
+    #define CF shape_0
 
     vec4 c0 = CF(_st);
     vec4 c1 = CF(vec2(1.0-_st.x, _st.y));

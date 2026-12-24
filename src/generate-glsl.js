@@ -99,13 +99,18 @@ export class GlslFunction {
   name;
   /** @type {string} */
   argString;
+  /** @type {boolean} */
+  has_transform;
   /**
-   * @param {GlslFunction['name']} name 
-   * @param {string[]} args 
+   * @param {object} obj
+   * @param {GlslFunction['name']} obj.name 
+   * @param {string[]} obj.args 
+   * @param {GlslFunction['has_transform']=} obj.has_transform
    */
-  constructor(name, args) {
+  constructor({name, args, has_transform=false}) {
     this.name = name;
     this.argString = args.reduce((x,a)=>`${x},${a}`,'');
+    this.has_transform = has_transform;
   }
   /** @param {string} upstream */
   glsl(upstream) {
@@ -145,7 +150,7 @@ export class GlslChain {
    * @param {GlslChain['dependencies']} obj.dependencies
    */
   constructor({name, args, dependencies}) {
-    this.stack = [new GlslFunction(name, args)];
+    this.stack = [new GlslFunction({name, args})];
     this.dependencies = dependencies;
   }
   /** 
@@ -156,26 +161,32 @@ export class GlslChain {
   }
   /**
    * @param {object} obj
-   * @param {GlslTransformDataCallData} obj.transform
-   * @param {UniqueNameGenerator} obj.unique
+   * @param {GlslTransformDataCallData} transform
+   * @param {UniqueNameGenerator} unique
    */ 
   colorf(transform, unique) {
     //TODO: unify this with generator-factory 
     const {args, dependencies} = transformArgs(transform, unique)
     const glargs_params = transform.transform.inputs.map((input) => `${input.type} ${input.name}`).join(', ')
     dependencies.add(this.dependencies);
+    const last = this.stack[this.stack.length-1];
+    var in_function = last.name;
+    if(last.argString != "") {
+      in_function = unique.create(in_function);
+      dependencies.glslFunctions.push(`
+  ${transform.transform.returnType} ${in_function}(vec2 st) {
+    return ${this.glsl()};
+  }`)
+    }
     const prefix = unique.create(transform.name);
     dependencies.glslFunctions.push(`
-  ${transform.transform.returnType} ${prefix}_in(vec2 st) {
-    return ${this.glsl()};
-  }`,`
   ${transform.transform.returnType} ${prefix}(${glargs_params}) {
-    #define CF ${prefix}_in
+    #define CF ${in_function}
 ${transform.transform.glsl}
     #undef CF
   }`);
     this.dependencies = dependencies;
-    this.stack = [new GlslFunction(`${prefix}`, args)]
+    this.stack = [new GlslFunction({name: `${prefix}`, args: args})]
     return this;
   }
 
@@ -191,7 +202,7 @@ ${transform.transform.glsl}
     }
     const name = transform.name;
     const {has_transform, args, dependencies} = transformArgs(transform, unique)
-    var newFunction = new GlslFunction(name, args);
+    var newFunction = new GlslFunction({name, args, has_transform});
     dependencies.add(this.dependencies);
     this.dependencies = dependencies;
     if(has_transform) {
@@ -211,7 +222,7 @@ ${transform.transform.glsl}
     return ${glsl};
   }`
       )
-      newFunction = new GlslFunction(prefix, []);
+      newFunction = new GlslFunction({name: prefix, args: []});
     }
     if(transform.transform.returnType === 'vec2') {
       this.stack.unshift(newFunction)
