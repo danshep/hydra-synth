@@ -13,6 +13,10 @@
     return texture2D(tex, fract(_st));
   }
 
+  vec4 layer(vec4 _c0, vec4 _c1) {
+    return vec4(mix(_c0.rgb, _c1.rgb, _c1.a), clamp(_c0.a + _c1.a, 0.0, 1.0));
+  }
+
   vec4 osc(vec2 _st, float frequency, float sync, float offset) {
     vec2 st = _st;
     float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
@@ -29,10 +33,6 @@
   vec4 luma(vec4 _c0, float threshold, float tolerance) {
     float a = smoothstep(threshold-(tolerance+0.0000001), threshold+(tolerance+0.0000001), _luminance(_c0.rgb));
     return vec4(_c0.rgb*a, a);
-  }
-
-  vec4 layer(vec4 _c0, vec4 _c1) {
-    return vec4(mix(_c0.rgb, _c1.rgb, _c1.a), clamp(_c0.a + _c1.a, 0.0, 1.0));
   }
 
   vec4 layer_0(vec2 st) {

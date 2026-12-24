@@ -15,6 +15,11 @@
     return vec4(r, g, b, 1.0);
   }
 
+  vec2 modulate(vec2 _st, vec4 _c0, float amount) {
+    //  return fract(st+(_c0.xy-0.5)*amount);
+    return _st + _c0.xy*amount;
+  }
+
   //	Simplex 3D Noise
   //	by Ian McEwan, Ashima Arts
   vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
@@ -91,11 +96,6 @@
 
   vec4 noise(vec2 _st, float scale, float offset) {
     return vec4(vec3(_noise(vec3(_st*scale, offset*time))), 1.0);
-  }
-
-  vec2 modulate(vec2 _st, vec4 _c0, float amount) {
-    //  return fract(st+(_c0.xy-0.5)*amount);
-    return _st + _c0.xy*amount;
   }
 
   vec2 rotate(vec2 _st, float angle, float speed) {

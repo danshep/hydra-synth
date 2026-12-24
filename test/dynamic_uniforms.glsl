@@ -1,11 +1,11 @@
 
   precision xxx float;
 
-  uniform float scale_0;
-  uniform float amount_0;
-  uniform float angle_0;
   uniform float frequency_0;
   uniform float sync_0;
+  uniform float angle_0;
+  uniform float scale_0;
+  uniform float amount_0;
   uniform float time;
   uniform vec2 resolution;
   varying vec2 uv;
@@ -26,6 +26,10 @@
     xy = mat2(cos(ang),-sin(ang), sin(ang),cos(ang))*xy;
     xy += 0.5;
     return xy;
+  }
+
+  vec4 blend(vec4 _c0, vec4 _c1, float amount) {
+    return _c0*(1.0-amount)+_c1*amount;
   }
 
   //	Simplex 3D Noise
@@ -104,10 +108,6 @@
 
   vec4 noise(vec2 _st, float scale, float offset) {
     return vec4(vec3(_noise(vec3(_st*scale, offset*time))), 1.0);
-  }
-
-  vec4 blend(vec4 _c0, vec4 _c1, float amount) {
-    return _c0*(1.0-amount)+_c1*amount;
   }
 
   vec4 blend_0(vec2 st) {

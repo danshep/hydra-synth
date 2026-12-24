@@ -16,6 +16,11 @@
     return vec4(r, g, b, 1.0);
   }
 
+  vec2 modulate(vec2 _st, vec4 _c0, float amount) {
+    //  return fract(st+(_c0.xy-0.5)*amount);
+    return _st + _c0.xy*amount;
+  }
+
   //	Simplex 3D Noise
   //	by Ian McEwan, Ashima Arts
   vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
@@ -102,18 +107,17 @@
     return xy;
   }
 
+  vec4 blend(vec4 _c0, vec4 _c1, float amount) {
+    return _c0*(1.0-amount)+_c1*amount;
+  }
+
   vec4 src(vec2 _st, sampler2D tex) {
     //  vec2 uv = gl_FragCoord.xy/vec2(1280., 720.);
     return texture2D(tex, fract(_st));
   }
 
-  vec4 blend(vec4 _c0, vec4 _c1, float amount) {
-    return _c0*(1.0-amount)+_c1*amount;
-  }
-
-  vec2 modulate(vec2 _st, vec4 _c0, float amount) {
-    //  return fract(st+(_c0.xy-0.5)*amount);
-    return _st + _c0.xy*amount;
+  vec4 diff(vec4 _c0, vec4 _c1) {
+    return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));
   }
 
   vec4 shape(vec2 _st, float sides, float radius, float smoothing) {
@@ -130,10 +134,6 @@
     st.x += step(1., mod(st.y,2.0)) * offsetX;
     st.y += step(1., mod(st.x,2.0)) * offsetY;
     return fract(st);
-  }
-
-  vec4 diff(vec4 _c0, vec4 _c1) {
-    return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));
   }
 
   vec4 blend_0(vec2 st) {

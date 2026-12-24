@@ -304,7 +304,9 @@ describe('compiled fragment shaders', () => {
     factory.setFunction({
       name: 'flipMerge',
       type: 'colorf',
-      inputs: [],
+      inputs: [
+
+      ],
       glsl: `
     vec4 c0 = CF(_st);
     vec4 c1 = CF(vec2(1.0-_st.x, _st.y));
@@ -315,6 +317,38 @@ describe('compiled fragment shaders', () => {
     verifyGsls(  
       g.shape(3).blend(o0).flipMerge().scale(2),
       "./colorf_flipmerge2.glsl"
+    )
+  })
+
+  test("colorf setFunction should accept another generator and apply transforms to that generator also", () => {
+    const defaultUniforms = {
+      time: 'sentinel:time',
+      resolution: 'sentinel:resolution',
+    }
+    const defaultOutput = { precision: 'xxx' }
+    const factory = new GeneratorFactory({
+      defaultUniforms,
+      defaultOutput,
+    })
+    factory.setFunction({
+      name: 'multiMerge',
+      type: 'colorf',
+      inputs: [
+        {
+          type: 'vec4',
+          name: 'other',
+        },        
+      ],
+      glsl: `
+    vec4 c0 = CF(_st);
+    vec4 c1 = CF(vec2(1.0-_st.x, _st.y));
+    return (c0+c1+other)/3.0;`
+    })
+    const g = factory.generators
+    const o0 =  { getTexture: () => `texture:o0` };    
+    verifyGsls(  
+      g.shape(3).multiMerge(o0).scale(2),
+      "./colorf_flipmerge3.glsl"
     )
   })  
 });

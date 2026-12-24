@@ -36,30 +36,6 @@
     return vec4(color, 1.0);
   }
 
-  vec4 shape(vec2 _st, float sides, float radius, float smoothing) {
-    vec2 st = _st * 2. - 1.;
-    // Angle and radius from the current pixel
-    float a = atan(st.x,st.y)+3.1416;
-    float r = (2.*3.1416)/sides;
-    float d = cos(floor(.5+a/r)*r-a)*length(st);
-    return vec4(vec3(1.0-smoothstep(radius,radius + smoothing + 0.0000001,d)), 1.0);
-  }
-
-  vec4 osc(vec2 _st, float frequency, float sync, float offset) {
-    vec2 st = _st;
-    float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
-    float g = sin((st.x+time*sync)*frequency)*0.5 + 0.5;
-    float b = sin((st.x+offset/frequency+time*sync)*frequency)*0.5  + 0.5;
-    return vec4(r, g, b, 1.0);
-  }
-
-  vec2 modulateScale(vec2 _st, vec4 _c0, float multiple, float offset) {
-    vec2 xy = _st - vec2(0.5);
-    xy*=(1.0/vec2(offset + multiple*_c0.r, offset + multiple*_c0.g));
-    xy+=vec2(0.5);
-    return xy;
-  }
-
   float _luminance(vec3 rgb){
     const vec3 W = vec3(0.2125, 0.7154, 0.0721);
     return dot(rgb, W);
@@ -70,12 +46,36 @@
     return vec4(_c0.rgb*a, a*_c0.a);
   }
 
-  vec4 gradient(vec2 _st, float speed) {
-    return vec4(_st, sin(time*speed), 1.0);
+  vec4 shape(vec2 _st, float sides, float radius, float smoothing) {
+    vec2 st = _st * 2. - 1.;
+    // Angle and radius from the current pixel
+    float a = atan(st.x,st.y)+3.1416;
+    float r = (2.*3.1416)/sides;
+    float d = cos(floor(.5+a/r)*r-a)*length(st);
+    return vec4(vec3(1.0-smoothstep(radius,radius + smoothing + 0.0000001,d)), 1.0);
+  }
+
+  vec2 modulateScale(vec2 _st, vec4 _c0, float multiple, float offset) {
+    vec2 xy = _st - vec2(0.5);
+    xy*=(1.0/vec2(offset + multiple*_c0.r, offset + multiple*_c0.g));
+    xy+=vec2(0.5);
+    return xy;
+  }
+
+  vec4 osc(vec2 _st, float frequency, float sync, float offset) {
+    vec2 st = _st;
+    float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
+    float g = sin((st.x+time*sync)*frequency)*0.5 + 0.5;
+    float b = sin((st.x+offset/frequency+time*sync)*frequency)*0.5  + 0.5;
+    return vec4(r, g, b, 1.0);
   }
 
   vec4 mult(vec4 _c0, vec4 _c1, float amount) {
     return _c0*(1.0-amount)+(_c0*_c1)*amount;
+  }
+
+  vec4 gradient(vec2 _st, float speed) {
+    return vec4(_st, sin(time*speed), 1.0);
   }
 
   vec2 modulateScale_0(vec2 st) {

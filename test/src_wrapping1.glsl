@@ -16,13 +16,13 @@
     return vec4(r, g, b, 1.0);
   }
 
+  vec4 diff(vec4 _c0, vec4 _c1) {
+    return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));
+  }
+
   vec4 src(vec2 _st, sampler2D tex) {
     //  vec2 uv = gl_FragCoord.xy/vec2(1280., 720.);
     return texture2D(tex, fract(_st));
-  }
-
-  vec4 diff(vec4 _c0, vec4 _c1) {
-    return vec4(abs(_c0.rgb-_c1.rgb), max(_c0.a, _c1.a));
   }
 
   vec4 diff_0(vec2 st) {

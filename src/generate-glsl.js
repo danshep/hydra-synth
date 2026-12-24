@@ -89,7 +89,7 @@ export class GlslFunctionContext {
   /** @param {GlslFunctionContext} other */
   add(other) {
     this.glslFunctions.push(...other.glslFunctions)
-    this.globalFunctions.push(...other.globalFunctions)
+    this.globalFunctions.unshift(...other.globalFunctions)
     this.uniforms.push(...other.uniforms)
   }
 }
@@ -159,6 +159,25 @@ export class GlslChain {
   glsl() {
     return this.stack.reduce((x,up)=>up.glsl(x),'st');
   }
+
+  collapseFunction(unique) {
+    /** @type {GlslFunction} */
+    const last = this.stack[this.stack.length - 1];
+    // already collapsed, do nothing
+    if(last.argString == "") {
+      this.stack.pop();
+      return last;
+    } else {
+      const newName = unique.create(last.name);
+      this.dependencies.glslFunctions.push(`
+  vec4 ${newName}(vec2 st) {
+    return ${this.glsl()};
+  }`
+      )
+      this.stack = [];
+      return new GlslFunction({name: newName, args: []})
+    }
+  }
   /**
    * @param {object} obj
    * @param {GlslTransformDataCallData} transform
@@ -166,28 +185,18 @@ export class GlslChain {
    */ 
   colorf(transform, unique) {
     //TODO: unify this with generator-factory 
-    const {args, dependencies} = transformArgs(transform, unique)
+    const {args, dependencies, has_transform} = transformArgs(transform, unique)
+    this.dependencies.add(dependencies);
     const glargs_params = transform.transform.inputs.map((input) => `${input.type} ${input.name}`).join(', ')
-    dependencies.add(this.dependencies);
-    const last = this.stack[this.stack.length-1];
-    var in_function = last.name;
-    if(last.argString != "") {
-      in_function = unique.create(in_function);
-      dependencies.glslFunctions.push(`
-  ${transform.transform.returnType} ${in_function}(vec2 st) {
-    return ${this.glsl()};
-  }`)
-    }
+    const in_function = this.collapseFunction(unique);
     const prefix = unique.create(transform.name);
-    dependencies.glslFunctions.push(`
+    this.dependencies.glslFunctions.push(`
   ${transform.transform.returnType} ${prefix}(${glargs_params}) {
-    #define CF ${in_function}
+    #define CF ${in_function.name}
 ${transform.transform.glsl}
     #undef CF
   }`);
-    this.dependencies = dependencies;
-    this.stack = [new GlslFunction({name: `${prefix}`, args: args})]
-    return this;
+    return new GlslFunction({name: `${prefix}`, args: args, has_transform})
   }
 
   /**
@@ -197,15 +206,16 @@ ${transform.transform.glsl}
   applyTransform(transform, unique) {
     // Lazily generate glsl function definition
     //this.addGlobalFunctions(transform.transform.dependencies)
+    var newFunction;
     if(transform.transform.type == 'colorf') {
-      return this.colorf(transform, unique);
+      newFunction = this.colorf(transform, unique);
+    } else {
+      const name = transform.name;
+      const {has_transform, args, dependencies} = transformArgs(transform, unique)
+      this.dependencies.add(dependencies);
+      newFunction = new GlslFunction({name, args, has_transform});
     }
-    const name = transform.name;
-    const {has_transform, args, dependencies} = transformArgs(transform, unique)
-    var newFunction = new GlslFunction({name, args, has_transform});
-    dependencies.add(this.dependencies);
-    this.dependencies = dependencies;
-    if(has_transform) {
+    if(newFunction.has_transform) {
       const inputType = transform.transform.inputs[0].type;
       var glsl;
       if(inputType == 'vec4') {
@@ -216,8 +226,8 @@ ${transform.transform.glsl}
       } else {
         throw new Error(`Unexpected first input type ${inputType}`)
       }
-      const prefix = unique.create(name);
-      dependencies.glslFunctions.push(`
+      const prefix = unique.create(newFunction.name);
+      this.dependencies.glslFunctions.push(`
   ${transform.transform.returnType} ${prefix}(vec2 st) {
     return ${glsl};
   }`

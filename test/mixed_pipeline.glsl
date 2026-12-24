@@ -43,6 +43,13 @@
     return xy;
   }
 
+  vec2 modulateScale(vec2 _st, vec4 _c0, float multiple, float offset) {
+    vec2 xy = _st - vec2(0.5);
+    xy*=(1.0/vec2(offset + multiple*_c0.r, offset + multiple*_c0.g));
+    xy+=vec2(0.5);
+    return xy;
+  }
+
   vec4 osc(vec2 _st, float frequency, float sync, float offset) {
     vec2 st = _st;
     float r = sin((st.x-offset/frequency+time*sync)*frequency)*0.5  + 0.5;
@@ -51,24 +58,17 @@
     return vec4(r, g, b, 1.0);
   }
 
-  vec2 modulateScale(vec2 _st, vec4 _c0, float multiple, float offset) {
-    vec2 xy = _st - vec2(0.5);
-    xy*=(1.0/vec2(offset + multiple*_c0.r, offset + multiple*_c0.g));
-    xy+=vec2(0.5);
-    return xy;
-  }
-
   vec2 scrollX(vec2 _st, float scrollX, float speed) {
     _st.x += scrollX + time*speed;
     return fract(_st);
   }
 
-  vec4 solid(vec2 _st, float r, float g, float b, float a) {
-    return vec4(r, g, b, a);
-  }
-
   vec4 add(vec4 _c0, vec4 _c1, float amount) {
     return (_c0+_c1)*amount + _c0*(1.0-amount);
+  }
+
+  vec4 solid(vec2 _st, float r, float g, float b, float a) {
+    return vec4(r, g, b, a);
   }
 
   vec2 modulateScale_0(vec2 st) {

@@ -37,14 +37,14 @@
     return vec4(color, 1.0);
   }
 
-  vec4 src(vec2 _st, sampler2D tex) {
-    //  vec2 uv = gl_FragCoord.xy/vec2(1280., 720.);
-    return texture2D(tex, fract(_st));
-  }
-
   vec2 modulate(vec2 _st, vec4 _c0, float amount) {
     //  return fract(st+(_c0.xy-0.5)*amount);
     return _st + _c0.xy*amount;
+  }
+
+  vec4 src(vec2 _st, sampler2D tex) {
+    //  vec2 uv = gl_FragCoord.xy/vec2(1280., 720.);
+    return texture2D(tex, fract(_st));
   }
 
   vec2 modulate_0(vec2 st) {

@@ -15,12 +15,12 @@
     return vec4(r, g, b, 1.0);
   }
 
-  vec4 prev(vec2 _st) {
-    return texture2D(prevBuffer, fract(_st));
-  }
-
   vec4 blend(vec4 _c0, vec4 _c1, float amount) {
     return _c0*(1.0-amount)+_c1*amount;
+  }
+
+  vec4 prev(vec2 _st) {
+    return texture2D(prevBuffer, fract(_st));
   }
 
   vec4 blend_0(vec2 st) {
