@@ -15,6 +15,7 @@ export type GlslTransform = {
   returnType: string
   inputs: InputType[],
   dependencies: string[]
+  fixedArgs: number,
 }
 
 export type InputType = {

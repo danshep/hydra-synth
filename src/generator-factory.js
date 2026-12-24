@@ -123,7 +123,8 @@ ${obj.glsl}
         var processedGlsl = {...obj,
           inputs: inputs, 
           returnType: t.returnType,
-          dependencies: dependencies
+          fixedArgs: t.fixedArgs || 1,
+          dependencies: dependencies          
         }
         this._addMethod(obj.name, processedGlsl)
       } else {
@@ -144,7 +145,7 @@ function markAsHydraFunction (func, name) {
   func.hydraFunctionName = name
 }
 
-/** @satisfies {Record<string,{returnType: string, args: InputType[]}>} */
+/** @satisfies {Record<string,{returnType: string, args: InputType[], fixedArgs?: number}>} */
 const typeLookup = {
   'src': {
     returnType: 'vec4',
@@ -175,7 +176,15 @@ const typeLookup = {
       { type: 'vec2', name: '_st'},
       { type: 'vec4', name: '_c0'},
     ]
-  }
+  },
+  // 'renderpass': {
+  //   returnType: 'vec4',
+  //   args: [
+  //     { type: 'vec2', name: '_st'},
+  //     { type: 'sampler2D', name: '_tex'},
+  //   ],
+  //   fixedArgs: 2,
+  // }
 }
 // expects glsl of format
 // {
