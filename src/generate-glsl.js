@@ -174,7 +174,7 @@ export class GlslChain {
     // var dependencies = new GlslFunctionContext({
     //   globalFunctions: [...transform.transform.dependencies]
     // });
-    this.dependencies.globalFunctions.push(...transform.transform.dependencies);
+    this.dependencies.globalFunctions.unshift(...transform.transform.dependencies);
     const inputs = formatArguments(transform);
     const returnType = transform.transform.returnType;
     const args = inputs.map((input) => {
