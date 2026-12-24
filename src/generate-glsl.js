@@ -80,8 +80,8 @@ export default function (transforms, synth) {
 */
 var generateGlsl = function(transforms, prefix) {
   const src = transforms[0];
-  /** @type {GlslFunction} */
-  var generator = new GlslFunction({...transformArgs(src, `${prefix}0`), name: src.name});
+  /** @type {GlslChain} */
+  var generator = new GlslChain({...transformArgs(src, `${prefix}0`), name: src.name});
   for(var i = 1; i < transforms.length; i++) {
     generator = generator.applyTransform(transforms[i], `${prefix}${i}`);
   }
@@ -111,7 +111,7 @@ function transformArgs(transform, prefix) {
       has_transform = true;
       const newFunction = generateGlsl(input.value.transforms, `${prefix}_i${i}`)
       dependencies.add(newFunction.dependencies);
-      return newFunction.glsl('st');
+      return newFunction.glsl();
     } else {
       return input.value;
     }
@@ -153,33 +153,43 @@ export class GlslFunctionContext {
 export class GlslFunction {
   /** @type {string} */
   name;
-  /** @type {string[]} */
-  args;
+  /** @type {string} */
+  argString;
+  /**
+   * @param {GlslFunction['name']} name 
+   * @param {string[]} args 
+   */
+  constructor(name, args) {
+    this.name = name;
+    this.argString = args.reduce((x,a)=>`${x},${a}`,'');
+  }
+  /** @param {string} upstream */
+  glsl(upstream) {
+    return `${this.name}(${upstream}${this.argString})`
+  }
+}
+
+export class GlslChain {
   /** @type {GlslFunction[]} */
-  upstream;
+  stack;
   /** @type {GlslFunctionContext} */
   dependencies;
   /**
    * @param {object} obj
    * @param {GlslFunction['name']} obj.name 
-   * @param {GlslFunction['args']} obj.args 
-   * @param {GlslFunction['upstream']=} obj.upstream
-   * @param {GlslFunction['dependencies']} obj.dependencies
+   * @param {string[]} obj.args 
+   * @param {GlslChain['dependencies']} obj.dependencies
    */
-  constructor({name, args, upstream, dependencies}) {
-    this.name = name;
-    this.args = args;
-    this.upstream = upstream || [];
+  constructor({name, args, dependencies}) {
+    this.stack = [new GlslFunction(name, args)];
     this.dependencies = dependencies;
     console.log(JSON.stringify(this));
   }
   /** 
-   * @param {string} position
    * @returns {string}
    **/
-  glsl(position) {
-    const input = this.upstream.reduce((x,up)=>up.glsl(x),position);
-    return `${this.name}(${this.args.reduce((x,a)=>`${x},${a}`, input)})`
+  glsl() {
+    return this.stack.reduce((x,up)=>up.glsl(x),'st');
   }
   /**
    * @param {object} obj
@@ -193,18 +203,16 @@ export class GlslFunction {
     dependencies.add(this.dependencies);
     dependencies.glslFunctions.push(`
   ${transform.transform.returnType} ${prefix}_in(vec2 st) {
-    return ${this.glsl('st')};
+    return ${this.glsl()};
   }`,`
   ${transform.transform.returnType} ${prefix}_cf(${glargs_params}) {
     #define CF ${prefix}_in
 ${transform.transform.glsl}
     #undef CF
   }`);
-    return new GlslFunction({
-      name: `${prefix}_cf`, 
-      args: args, 
-      dependencies,
-    })    
+    this.dependencies = dependencies;
+    this.stack = [new GlslFunction(`${prefix}_cf`, args)]
+    return this;
   }
 
   /**
@@ -219,34 +227,32 @@ ${transform.transform.glsl}
     }
     const name = transform.name;
     const {has_transform, args, dependencies} = transformArgs(transform, prefix)
-    const inputType = transform.transform.inputs[0].type;
-    var upstream;
-    if(inputType == 'vec4') {
-      upstream = [this]
-    } else if(inputType == 'vec2') {
-      //upstream = prev.upstream;
-    } else {
-      throw new Error(`Unexpected first input type ${inputType}`)
-    }
-    var newArgs = ({name, args, upstream, dependencies})
+    var newFunction = new GlslFunction(name, args);
     dependencies.add(this.dependencies);
+    this.dependencies = dependencies;
     if(has_transform) {
+      const inputType = transform.transform.inputs[0].type;
+      var glsl;
+      if(inputType == 'vec4') {
+        glsl = newFunction.glsl(this.glsl());
+        this.stack = []
+      } else if(inputType == 'vec2') {
+        glsl = newFunction.glsl('st')
+      } else {
+        throw new Error(`Unexpected first input type ${inputType}`)
+      }
       dependencies.glslFunctions.push(`
   ${transform.transform.returnType} ${prefix}(vec2 st) {
-    return ${new GlslFunction(newArgs).glsl('st')};
+    return ${glsl};
   }`
       )
-      newArgs = {name: prefix, args:[], dependencies}
+      newFunction = new GlslFunction(prefix, []);
     }
     if(transform.transform.returnType === 'vec2') {
-      return new GlslFunction({
-        name: this.name,
-        args: this.args,
-        dependencies: newArgs.dependencies,
-        upstream: [new GlslFunction(newArgs), ...this.upstream]
-      })
+      this.stack.unshift(newFunction)
     } else {
-      return new GlslFunction(newArgs);
-    }  
+      this.stack.push(newFunction);
+    }
+    return this;
   }
 }

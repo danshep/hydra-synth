@@ -9,15 +9,15 @@ import assert from 'assert';
 import { describe, it } from 'node:test';
 import { readFileSync, writeFileSync } from 'fs';
 
-import { GlslFunction, GlslFunctionContext } from '../src/generate-glsl.js';
+import { GlslChain, GlslFunction, GlslFunctionContext } from '../src/generate-glsl.js';
 
 describe('compiled fragment shaders', () => {
   test('basic function', () => {
-    const f = new GlslFunction({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
+    const f = new GlslChain({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
     assert.strictEqual("src(st)", f.glsl('st'))
   })
   test('chain a scale function', () => {
-    var f = new GlslFunction({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
+    var f = new GlslChain({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
     f = f.applyTransform({
       name: 'scale',
       synth: {
@@ -39,7 +39,7 @@ describe('compiled fragment shaders', () => {
     const synth = {
       generators: {}
     };
-    var f = new GlslFunction({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
+    var f = new GlslChain({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
     f = f.applyTransform({
       name: 'modulateScale',
       synth: synth,
@@ -81,7 +81,7 @@ describe('compiled fragment shaders', () => {
     const synth = {
       generators: {}
     };
-    var f = new GlslFunction({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
+    var f = new GlslChain({name: 'src', args:[], dependencies: new GlslFunctionContext({})})
     f = f.applyTransform({
       name: 'modulateScale',
       synth: synth,
