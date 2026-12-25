@@ -150,7 +150,7 @@ ${transform.transform.glsl}
         // save the current chain to the passes, start a new chain at this point.        
         const texname = this.unique('_tex'); //transform.transform.inputs[1].name);
         const pass_index = this.passes.length;
-        dependencies.uniforms.push({name: texname, type: 'sampler2D', value: (context, props, batchId) => props.intermediateFbs[pass_index]})
+        dependencies.uniforms.push({name: texname, type: 'sampler2D', value: (context, props, batchId) => props.intermediateFbos[pass_index]})
         args.unshift(texname);
         this.passes.push(chain);
         chain = new GlslChain(this);

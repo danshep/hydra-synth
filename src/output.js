@@ -1,7 +1,25 @@
 //const transforms = require('./glsl-transforms.js')
+/** @import REGL from 'regl' */
 
 class Output {
-  /** @param {{regl: import('regl').Regl, precision: number, label: string, width: number, height: number}} obj */
+  /** @type {REGL.Regl} */
+  regl;
+  /** @type {number} */
+  precision;
+  /** @type {(props: object) => void} */
+  draw;
+  /** @type {0 | 1} */
+  pingPongIndex;
+  /** @type {[REGL.Framebuffer2D, REGL.Framebuffer2D]} */
+  fbos;
+  /** @type {REGL.Framebuffer2D[]} */
+  intermediateFbos;  
+  /** @type {number} */
+  width;
+  /** @type {number} */
+  height;
+
+  /** @param {{regl: REGL.Regl, precision: number, label: string, width: number, height: number}} obj */
   constructor({ regl, precision, label = "", width, height}) {
     this.regl = regl
     this.precision = precision
@@ -20,15 +38,10 @@ class Output {
       resolution: this.regl.prop('resolution')
     }
     // for each output, create two fbos for pingponging
-    this.fbos = (Array(2)).fill().map(() => this.regl.framebuffer({
-      color: this.regl.texture({
-        mag: 'nearest',
-        width: width,
-        height: height,
-        format: 'rgba'
-      }),
-      depthStencil: false
-    }))
+    this.width = width;
+    this.height = height;
+    this.intermediateFbos = []
+    this.fbos = [this.createFrameBuffer(), this.createFrameBuffer()];
   }
 
   /**
@@ -52,17 +65,6 @@ class Output {
   }
 
   init() {
-    //  console.log('clearing')
-    this.transformIndex = 0
-    this.fragHeader = `
-    precision ${this.precision} float;
-
-    uniform float time;
-    varying vec2 uv;
-    `
-
-    this.fragBody = ``
-
     this.vert = `
     precision ${this.precision} float;
     attribute vec2 position;
@@ -76,18 +78,6 @@ class Output {
     this.attributes = {
       position: this.positionBuffer
     }
-
-
-    this.frag = `
-        ${this.fragHeader}
-
-        void main () {
-          vec4 c = vec4(0, 0, 0, 0);
-          vec2 st = uv;
-          ${this.fragBody}
-          gl_FragColor = c;
-        }
-    `
     return this
   }
 
@@ -95,30 +85,48 @@ class Output {
    * @param {{frag: string, uniforms: object}[]} passes
    **/
   render(passes) {
-    const commands = passes.map((pass) => {
-      var uniforms = Object.assign(pass.uniforms, { prevBuffer:  () =>  {
+    while(this.intermediateFbos.length < passes.length - 1) {
+      this.intermediateFbos.push(this.createFrameBuffer());
+    }
+    const commands = passes.map((pass, i) => {
+      var uniforms = {...pass.uniforms, prevBuffer:  () =>  {
         return this.fbos[this.pingPongIndex]
-      }})
+      }}
+      const framebuffer = i < passes.length - 1 ? this.intermediateFbos[i] : (() => {
+        this.pingPongIndex = this.pingPongIndex ? 0 : 1
+        return this.fbos[this.pingPongIndex]
+      })
       return this.regl({
         frag: pass.frag,
         vert: this.vert,
         attributes: this.attributes,
         uniforms: uniforms,
         count: 3,
-        framebuffer: () => {
-          this.pingPongIndex = this.pingPongIndex ? 0 : 1
-          return this.fbos[this.pingPongIndex]
-        }
+        framebuffer: framebuffer,
       })
     })
     this.draw = (props) => {
-      commands.forEach((command) => command(props))
+      commands.forEach((command) => command({...props, intermediateFbos: this.intermediateFbos}))
     }
   }
 
+  /** @param {object} props */
   tick(props) {
   //  console.log(props)
     this.draw(props)
+  }
+
+  /** @private */
+  createFrameBuffer() {
+    return this.regl.framebuffer({
+      color: this.regl.texture({
+        mag: 'nearest',
+        width: this.width,
+        height: this.height,
+        format: 'rgba'
+      }),
+      depthStencil: false
+    })    
   }
 }
 export default Output
