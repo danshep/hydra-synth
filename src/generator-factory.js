@@ -19,7 +19,7 @@ class GeneratorFactory {
   globalFunctions;
   /** @type {Record<string,GlslSourceGenerator>} */
   generators;
-  /** @type {!typeof GlslSource} */
+  /** @type {typeof GlslSource} */
   // @ts-expect-error initialized by init() rather than constructor
   sourceClass;
 
@@ -44,7 +44,7 @@ class GeneratorFactory {
   init () {
     var functions = utilityFunctions().concat(glslFunctions());
     this.globalFunctions = {}
-    this.generators = Object.entries(this.generators).reduce((prev, [method, transform]) => {
+    this.generators = Object.entries(this.generators).reduce((prev, [method, _transform]) => {
       this.changeListener({type: 'remove', synth: this, method})
       return prev
     }, {})
@@ -145,7 +145,7 @@ function markAsHydraFunction (func, name) {
   func.hydraFunctionName = name
 }
 
-/** @satisfies {Record<string,{returnType: string, args: InputType[], fixedArgs?: number, usesUniqueName?: boolean}>} */
+/** @satisfies {Record<string,{returnType: string, args: InputType[], fixedArgs?: number}>} */
 const typeLookup = {
   'src': {
     returnType: 'vec4',
@@ -177,14 +177,14 @@ const typeLookup = {
       { type: 'vec4', name: '_c0'},
     ]
   },
-  // 'renderpass': {
-  //   returnType: 'vec4',
-  //   args: [
-  //     { type: 'vec2', name: '_st'},
-  //     { type: 'sampler2D', name: '_tex'},
-  //   ],
-  //   fixedArgs: 2,
-  // }
+  'renderpass': {
+    returnType: 'vec4',
+    args: [
+      { type: 'vec2', name: '_st'},
+      { type: 'sampler2D', name: '_tex'},
+    ],
+    fixedArgs: 2,
+  }
 }
 // expects glsl of format
 // {

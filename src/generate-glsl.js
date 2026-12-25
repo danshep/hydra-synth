@@ -13,8 +13,10 @@ import arrayUtils from './lib/array-utils.js'
  * @param {GeneratorFactory} synth
  **/
 export default function (transforms, synth) {
-  const newFunction = new GlslChain(transforms)
-  return [newFunction.toPass(synth)]
+  const compiler = new GlslFragGenerator();
+  const finalChain = compiler.processTransforms(transforms);
+  compiler.passes.push(finalChain);
+  return compiler.passes.map((pass) => pass.toPass(synth))
 }
 
 export class GlslFunctionContext {
@@ -72,23 +74,97 @@ export class GlslFunction {
   }
 }
 
-export class UniqueNameGenerator {
+export class GlslFragGenerator {
   /** @type {Map<string,number>}*/
   counters;
+  /** @type {GlslChain[]} */
+  passes;
 
   constructor() {    
     this.counters = new Map()
+    this.passes = []
   }
   /** 
    * @param {string} name 
    * @returns {string}
    **/
-  create(name) {
-    var counter = this.counters.get(name) || 0
-    const uniqueName = `${name}_${counter}`
-    this.counters.set(name, counter + 1);
-    return uniqueName;
+  unique(name) {
+    return `${name}_${this.index(name)}`    
   }
+  /** 
+   * @param {string} name 
+   * @returns {number}
+   **/  
+  index(name) {
+    var counter = this.counters.get(name) || 0
+    this.counters.set(name, counter + 1);
+    return counter;
+  }
+
+  // function srcArgs(transform) {
+  //   return {name: transform.name, args: argStrings, dependencies: src.transform.dependencies}
+  // }
+  /** 
+   * @param {GlslTransformDataCallData[]} transforms
+  */
+  processTransforms(transforms) {
+    var chain = new GlslChain(this);
+    transforms.forEach((transform)=> {
+      var has_transform = false;
+      // Accumulate uniforms to lazily add them to the output shader
+      var dependencies = new GlslFunctionContext({
+        globalFunctions: [...transform.transform.dependencies]
+      });
+      dependencies.globalFunctions.unshift(...transform.transform.dependencies);
+      const inputs = formatArguments(transform);
+      const returnType = transform.transform.returnType;
+      const args = inputs.map((input) => {
+        if (input.isUniform) {
+          const name = this.unique(input.name)
+          dependencies.uniforms.push({name, value: input.value, type: input.type})
+          return name;
+        } else if(typeof input.value === 'object') {        
+          has_transform = true;
+          const newFunction = this.processTransforms(input.value.transforms);
+          dependencies.add(newFunction.dependencies);
+          return newFunction.glsl();
+        } else {
+          return input.value;
+        }
+      })
+      var name = transform.name;
+      if(transform.transform.type == 'colorf') {
+        //compact the current chain into a function that accepts only (st), then expose
+        //that function as the macro 'CF'
+        //TODO: unify this with generator-factory
+        name = this.unique(name);
+        const glargs_params = transform.transform.inputs.map((input) => `${input.type} ${input.name}`).join(', ')
+        const in_function = chain.collapseFunction();
+        dependencies.glslFunctions.push(`
+  ${returnType} ${name}(${glargs_params}) {
+    #define CF ${in_function.name}
+${transform.transform.glsl}
+    #undef CF
+  }`);
+      } else if(transform.transform.type == 'renderpass') {
+        // save the current chain to the passes, start a new chain at this point.        
+        const texname = this.unique('_tex'); //transform.transform.inputs[1].name);
+        const pass_index = this.passes.length;
+        dependencies.uniforms.push({name: texname, type: 'sampler2D', value: (context, props, batchId) => props.intermediateFbs[pass_index]})
+        args.unshift(texname);
+        this.passes.push(chain);
+        chain = new GlslChain(this);
+      }
+      chain.dependencies.add(dependencies);
+      chain.applyGlslFunction(new GlslFunction({
+        name, 
+        returnType,
+        args, 
+        has_transform
+      }))
+    });
+    return chain;
+  }  
 }
 
 export class GlslChain {
@@ -96,18 +172,16 @@ export class GlslChain {
   stack;
   /** @type {GlslFunctionContext} */
   dependencies;
-  /** @type {UniqueNameGenerator} */
-  unique;
+  /** @type {GlslFragGenerator} */
+  compiler;
 
   /**
-   * @param {GlslTransformDataCallData[]} transforms
-   * @param {UniqueNameGenerator=} unique
+   * @param {GlslFragGenerator=} compiler
    */
-  constructor(transforms, unique) {
-    this.unique = unique || new UniqueNameGenerator();
+  constructor(compiler) {
+    this.compiler = compiler || new GlslFragGenerator();
     this.dependencies = new GlslFunctionContext();
     this.stack = [];
-    transforms.forEach((transform)=>this.applyTransform(transform));
   }
   /** 
    * @returns {string}
@@ -124,7 +198,7 @@ export class GlslChain {
       this.stack.pop();
       return last;
     } else {
-      const newName = this.unique.create(last.name);
+      const newName = this.compiler.unique(last.name);
       this.dependencies.glslFunctions.push(`
   vec4 ${newName}(vec2 st) {
     return ${this.glsl()};
@@ -136,17 +210,16 @@ export class GlslChain {
   }
 
   /**
-   * @param {GlslTransformDataCallData} transform
+   * @param {GlslFunction} glslFunction
    */   
-  applyTransform(transform) {
+  applyGlslFunction(glslFunction) {
     // Lazily generate glsl function definition
     //this.addGlobalFunctions(transform.transform.dependencies)
-    var glslFunction = this.parseTransform(transform)
-    if(transform.transform.returnType === 'vec2') {
+    if(glslFunction.returnType === 'vec2') {
       // if the input to the stack reads st twice, need to turn that into it's own function
       const first = this.stack[0];
       if(first.has_transform) {
-        const newName = this.unique.create(first.name);
+        const newName = this.compiler.unique(first.name);
         this.dependencies.glslFunctions.push(`
   ${first.returnType} ${newName}(vec2 st) {
     return ${first.glsl('st')};
@@ -161,56 +234,6 @@ export class GlslChain {
     }
     return this;
   }
-
-  // function srcArgs(transform) {
-  //   return {name: transform.name, args: argStrings, dependencies: src.transform.dependencies}
-  // }
-  /** 
-   * @param {GlslTransformDataCallData} transform
-  */
-  parseTransform(transform) {
-    var has_transform = false;
-    // Accumulate uniforms to lazily add them to the output shader
-    // var dependencies = new GlslFunctionContext({
-    //   globalFunctions: [...transform.transform.dependencies]
-    // });
-    this.dependencies.globalFunctions.unshift(...transform.transform.dependencies);
-    const inputs = formatArguments(transform);
-    const returnType = transform.transform.returnType;
-    const args = inputs.map((input) => {
-      if (input.isUniform) {
-        const name = this.unique.create(input.name)
-        this.dependencies.uniforms.push({name, value: input.value, type: input.type})
-        return name;
-      } else if(typeof input.value === 'object') {        
-        has_transform = true;
-        const newFunction = new GlslChain(input.value.transforms, this.unique)
-        this.dependencies.add(newFunction.dependencies);
-        return newFunction.glsl();
-      } else {
-        return input.value;
-      }
-    })
-    var name = transform.name;
-    if(transform.transform.type == 'colorf') {
-      //TODO: unify this with generator-factory
-      name = this.unique.create(name);
-      const glargs_params = transform.transform.inputs.map((input) => `${input.type} ${input.name}`).join(', ')
-      const in_function = this.collapseFunction();
-      this.dependencies.glslFunctions.push(`
-  ${returnType} ${name}(${glargs_params}) {
-    #define CF ${in_function.name}
-${transform.transform.glsl}
-    #undef CF
-  }`);
-    }
-    return new GlslFunction({
-      name, 
-      returnType,
-      args, 
-      has_transform
-    })
-  }  
 
   /**
    * @param {GeneratorFactory} synth 

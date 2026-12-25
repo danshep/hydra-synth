@@ -9,11 +9,11 @@ import assert from 'assert';
 import { describe, it } from 'node:test';
 import { readFileSync, writeFileSync } from 'fs';
 
-import { GlslChain, UniqueNameGenerator, GlslFunctionContext } from '../src/generate-glsl.js';
+import { GlslChain, GlslFragGenerator, GlslFunctionContext } from '../src/generate-glsl.js';
 
 describe('compiled fragment shaders', () => {
   test('basic function', () => {
-    const f = new GlslChain([{
+    var f = new GlslFragGenerator().processTransforms([{
       name: 'osc',
       synth: {
         generators: {}
@@ -32,7 +32,7 @@ describe('compiled fragment shaders', () => {
     assert.strictEqual("osc(st)", f.glsl())
   })
   test('chain a scale function', () => {
-    var f = new GlslChain([{
+    var f = new GlslFragGenerator().processTransforms([{
       name: 'osc',
       synth: {
         generators: {}
@@ -67,11 +67,11 @@ describe('compiled fragment shaders', () => {
     assert.strictEqual("osc(scale(st))", f.glsl())
   })
   test('chain a modulatescale function', () => {
-    const unique = new UniqueNameGenerator();
+    const unique = new GlslFragGenerator();
     const synth = {
       generators: {}
     };
-    var f = new GlslChain([
+    var f = new GlslFragGenerator().processTransforms([
     {
       name: 'osc',
       synth: {
@@ -124,12 +124,11 @@ describe('compiled fragment shaders', () => {
     assert.strictEqual("osc(modulateScale(st,src(st)))", f.glsl())
   })
   test('chain a modulatescale and a scale function', () => {
-    const unique = new UniqueNameGenerator();
+    const unique = new GlslFragGenerator();
     const synth = {
       generators: {}
     };
-    var f = new GlslChain([
-    {
+    var f = new GlslFragGenerator().processTransforms([{
       name: 'osc',
       synth: {
         generators: {}
@@ -200,5 +199,44 @@ describe('compiled fragment shaders', () => {
   vec2 modulateScale_0(vec2 st) {
     return modulateScale(st,src(st));
   }`)
-  })   
+  })
+
+  test('chain a renderpass', () => {
+    var c = new GlslFragGenerator()
+    var f = c.processTransforms([{
+      name: 'osc',
+      synth: {
+        generators: {}
+      },
+      transform: {
+        name: 'osc',
+        type: 'src',
+        returnType: 'vec4',
+        inputs: [
+          {type: 'vec2', name: '_st'}
+        ],
+        fixedArgs: 1,
+        dependencies: ['osc'],
+      }
+    },
+    {
+      name: 'blur',
+      synth: {
+        generators: {}
+      },
+      transform: {
+        name: 'blur',
+        type: 'renderpass',
+        returnType: 'vec4',
+        inputs: [
+          {type: 'vec2', name: '_st'},
+          {type: 'sampler2D', name: '_tex'}
+        ],
+        fixedArgs: 2,
+        dependencies: ['renderpass'],
+      }
+    }])
+    assert.strictEqual(f.glsl(), 'blur(st,_tex_0)')
+    assert.strictEqual(c.passes[0].glsl(), "osc(st)")
+  })  
 })
