@@ -242,6 +242,16 @@ describe('compiled fragment shaders', () => {
     )
   }); 
 
+  test('layers with modulation', () => {
+    const g = generator();
+    verifyGsls(
+      g.solid(0,1,1).layer(
+        g.shape(4,0.9).repeat(12,12).invert().luma().color(1,0,1).scrollY(0,-0.1)
+      ).modulateScale(g.gradient().g(),2),
+      "./layer_modulation.glsl"
+    )
+  });
+
   test("using dependent methods in a setFunction", () => {
     const defaultUniforms = {
       time: 'sentinel:time',
