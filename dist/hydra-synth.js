@@ -1508,7 +1508,7 @@ class GlslChain {
     // Lazily generate glsl function definition
     //this.addGlobalFunctions(transform.transform.dependencies)
     if (glslFunction.returnType === 'vec2') {
-      // if the input to the stack reads st twice, need to turn that into it's own function
+      // if anything in the stack reads st twice, need to turn that into it's own function
       const first = this.stack[0];
       if (first.has_transform) {
         const newName = this.compiler.unique(first.name);
@@ -1522,8 +1522,10 @@ class GlslChain {
           args: [],
           returnType: first.returnType
         }));
+      } else if (this.stack.some(x => x.has_transform)) {
+        const collapse = this.collapseFunction();
+        this.stack.push(collapse);
       }
-      ;
       this.stack.unshift(glslFunction);
     } else {
       this.stack.push(glslFunction);
