@@ -234,6 +234,14 @@ describe('compiled fragment shaders', () => {
     )
   }); 
 
+  test('mask with _luminance', () => {
+    const g = generator();
+    verifyGsls(  
+      g.osc(60,0).thresh().mask(g.shape(999,0.6)),
+      "./mask.glsl"
+    )
+  }); 
+
   test("using dependent methods in a setFunction", () => {
     const defaultUniforms = {
       time: 'sentinel:time',

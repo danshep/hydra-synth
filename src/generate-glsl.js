@@ -41,8 +41,29 @@ export class GlslFunctionContext {
   /** @param {GlslFunctionContext} other */
   add(other) {
     this.glslFunctions.push(...other.glslFunctions)
-    this.globalFunctions.unshift(...other.globalFunctions)
+    this.globalFunctions.push(...other.globalFunctions)
     this.uniforms.push(...other.uniforms)
+  }
+  /**
+   * @param {GeneratorFactory} synth 
+   */
+  resolveFunctions(synth) {
+    const globalFunctionNames = new Set();
+    /** @type {string[]} */
+    var glslFunctions = []
+    /** @type {(names: string[]) => void} */
+    const resolveDependencies = function(names) {
+      names.forEach((name) => {
+        if(globalFunctionNames.has(name)) return;
+        const globalFunction = synth.globalFunctions[name];
+        if(!globalFunction) throw new Error("Missing global function " + name);
+        globalFunctionNames.add(name);
+        resolveDependencies(globalFunction.dependencies);
+        glslFunctions.push(globalFunction.glsl);
+      })
+    }
+    resolveDependencies(this.globalFunctions);
+    return glslFunctions.concat(this.glslFunctions);
   }
 }
 
@@ -240,23 +261,7 @@ export class GlslChain {
    * @returns 
    */
   toPass(synth) {
-    const globalFunctionNames = new Set();
-    var glslFunctions = []
-    var dependencies = [...this.dependencies.globalFunctions];
-    while(dependencies.length > 0) {
-      const dependency = dependencies.shift();
-      if(!globalFunctionNames.has(dependency)) {
-        const globalFunction = synth.globalFunctions[dependency];
-        if(globalFunction) {
-          globalFunctionNames.add(dependency);
-          dependencies.unshift(...globalFunction.dependencies)
-          glslFunctions.unshift(globalFunction.glsl);
-        } else {
-          throw new Error("Missing global function " + dependency);        
-        }
-      }
-    }
-    glslFunctions.push(...this.dependencies.glslFunctions)
+    const glslFunctions = this.dependencies.resolveFunctions(synth);
     let uniforms = Object.values(Object.fromEntries(this.dependencies.uniforms.map((uniform) => [uniform.name, uniform])));
     const fragColor = this.glsl();
     const frag = `
