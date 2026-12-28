@@ -1,5 +1,6 @@
 // from https://gist.github.com/gre/1650294
 
+/** @type {Record<string,(t: number) => number>} */
 export default {
   // no easing, no acceleration
   linear: function (t) { return t },
