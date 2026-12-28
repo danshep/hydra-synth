@@ -242,6 +242,14 @@ describe('compiled fragment shaders', () => {
     )
   }); 
 
+  test('mask with scale', () => {
+    const g = generator();
+    verifyGsls(  
+      g.shape(4).scrollY(0.15).modulateScale(g.gradient().g().color(1,0)).color(0,1,0).mask(g.shape(4,1)).scale(1,1/1.5,0.5),
+      "./mask2.glsl"
+    )
+  }); 
+
   test('layers with modulation', () => {
     const g = generator();
     verifyGsls(

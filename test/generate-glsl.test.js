@@ -194,10 +194,10 @@ describe('compiled fragment shaders', () => {
         dependencies: ['scale'],
       }
     }])
-    assert.strictEqual(f.glsl(), "osc(modulateScale_0(scale(st)))")
+    assert.strictEqual(f.glsl(), "osc_0(scale(st))")
     assert.strictEqual(f.dependencies.glslFunctions[0], `
-  vec2 modulateScale_0(vec2 st) {
-    return modulateScale(st,src(st));
+  vec4 osc_0(vec2 st) {
+    return osc(modulateScale(st,src(st)));
   }`)
   })
 

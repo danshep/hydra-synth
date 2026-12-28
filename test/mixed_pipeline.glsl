@@ -71,12 +71,12 @@
     return vec4(r, g, b, a);
   }
 
-  vec2 modulateScale_0(vec2 st) {
-    return modulateScale(st,osc(st,2.,0.1,0.),0.5,1.);
+  vec4 voronoi_0(vec2 st) {
+    return voronoi(scale(modulateScale(st,osc(st,2.,0.1,0.),0.5,1.),1.5,1.,1.,0.5,0.5),10.,0.3,0.3);
   }
 
   void main () {
     vec2 st = gl_FragCoord.xy/resolution.xy;
 
-    gl_FragColor = add(voronoi(scale(modulateScale_0(scrollX(st,0.1,0.)),1.5,1.,1.,0.5,0.5),10.,0.3,0.3),solid(st,0.2,0.,0.4,1.),0.8);
+    gl_FragColor = add(voronoi_0(scrollX(st,0.1,0.)),solid(st,0.2,0.,0.4,1.),0.8);
   }

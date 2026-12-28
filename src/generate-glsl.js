@@ -215,7 +215,7 @@ export class GlslChain {
     /** @type {GlslFunction} */
     const last = this.stack[this.stack.length - 1];
     // already collapsed, do nothing
-    if(last.argString == "") {
+    if(this.stack.length == 1 && last.argString == "") {
       this.stack.pop();
       return last;
     } else {
@@ -238,17 +238,7 @@ export class GlslChain {
     //this.addGlobalFunctions(transform.transform.dependencies)
     if(glslFunction.returnType === 'vec2') {
       // if anything in the stack reads st twice, need to turn that into it's own function
-      const first = this.stack[0];
-      if(first.has_transform) {
-        const newName = this.compiler.unique(first.name);
-        this.dependencies.glslFunctions.push(`
-  ${first.returnType} ${newName}(vec2 st) {
-    return ${first.glsl('st')};
-  }`
-        )
-        this.stack.shift();
-        this.stack.unshift(new GlslFunction({name: newName, args: [], returnType: first.returnType}))
-      } else if(this.stack.some((x) => x.has_transform)) {
+      if(this.stack.some((x) => x.has_transform)) {
         const collapse = this.collapseFunction();
         this.stack.push(collapse);
       }
