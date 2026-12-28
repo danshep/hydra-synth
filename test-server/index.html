@@ -28,10 +28,13 @@
           <button id="save">Save Test</button>
         </div>
         <div id="error">
-        </div>        
-        <canvas id="hydra" width="800" height="600" style="display: none;">
+        </div>
+        <p>Canvas</p>
+        <canvas id="hydra" width="800" height="600">
         </canvas>
+        <p>Actual</p>
         <img id="actual" width="800" height="600">
+        <p>Expected</p>
         <img id="expected" width="800" height="600">
       </div>
     </div>
@@ -105,21 +108,20 @@
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             hydra.eval(code);
-            if(Array.isArray(ticks)) {
-              ticks.forEach((tick)=> hydra.tick(tick));
-            } else {
-              for(var i = 0; i < ticks; i++) {
-                hydra.tick(1000);
-              }
-            }
-            hydra_canvas.toBlob(blob => {
-              actual.src = URL.createObjectURL(blob);
-            }, 'image/png');
-
-            //const actual = document.getElementById('actual');
-            resolve()
-          });
+            resolve(hydra.ready())
+          })
         })
+      }).then(() => {
+        if(Array.isArray(ticks)) {
+          ticks.forEach((tick)=> hydra.tick(tick));
+        } else {
+          for(var i = 0; i < ticks; i++) {
+            hydra.tick(1000);
+          }
+        }
+        hydra_canvas.toBlob(blob => {
+          actual.src = URL.createObjectURL(blob);
+        }, 'image/png');
       })
     }
 
@@ -133,19 +135,15 @@
     }
 
     function compareWithImage(imagePath) {
-      return Promise.all([
-        new Promise((resolve) => {
-          requestAnimationFrame(() => {
-            requestAnimationFrame(resolve);
-          });
-        }).then(() => getImageData(hydra_canvas)),
-        new Promise((resolve) => {
-          expected.addEventListener('load', () => resolve(), { once: true });
-          expected.src = imagePath;
-        }).then(
-          () => expected.decode()
-        ).then(() => getImageData(expected)),
-      ]).then(([data1, data2]) => {
+      const data1 = getImageData(actual);
+      new Promise((resolve) => {
+        expected.addEventListener('load', () => resolve(), { once: true });
+        expected.src = imagePath;
+      }).then(
+        () => expected.decode()
+      ).then(() => getImageData(expected)
+      ).then(([data1, data2]) => {
+        console.log(data1, data2);
         var failure = false;
         for (let i = 0; i < data1.length; i++) {
           if(data1[i] !== data2[i]) {
