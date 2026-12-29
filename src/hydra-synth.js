@@ -17,11 +17,36 @@ import regl from 'regl'
 
 const Mouse = MouseTools()
 // to do: add ability to pass in certain uniforms and transforms
+
+/**
+ * Allow canvas to be either a canvas element of OffscreenCanvas.
+ *  
+ * @typedef {HTMLCanvasElement|OffscreenCanvas} Canvas 
+ **/
+
+// create main output canvas and add to screen
+/**
+ * @type { (...args: [Canvas,any,any]|[undefined,number,number]) => {canvas: Canvas, width: number, height: number} }
+ */
+function _initCanvas (canvas, width, height) {
+  if (canvas) {
+    return {canvas, width: canvas.width, height: canvas.height}
+  } else {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    canvas.style.width = '100%'
+    canvas.style.height = '100%'
+    canvas.style.imageRendering = 'pixelated'
+    document.body.appendChild(canvas)
+    return {canvas, width, height}
+  }
+}
 class HydraRenderer {
 
   /**
    * @param {object} obj
-   * @param {HTMLCanvasElement|OffscreenCanvas=} obj.canvas 
+   * @param {Canvas=} obj.canvas 
    * @param {number=} obj.width,
    * @param {number=} obj.height,
    * @param {boolean=} obj.autoLoop
@@ -55,12 +80,13 @@ class HydraRenderer {
 
     this.pb = pb
 
-    this.width = width
-    this.height = height
     this.renderAll = false
     this.detectAudio = detectAudio
 
-    this._initCanvas(canvas)
+    ({canvas, width, height} = _initCanvas(canvas, width, height))
+    this.canvas = canvas;
+    this.height = height;
+    this.width = width;
 
     // boolean to store when to save screenshot
     this.saveFrame = false
@@ -142,6 +168,7 @@ class HydraRenderer {
     this.sandbox = new Sandbox(this.synth, makeGlobal, ['speed', 'update', 'afterUpdate', 'bpm', 'fps'])
   }
 
+  /** @param {string} code */
   eval(code) {
     this.sandbox.eval(code)
   }
@@ -259,23 +286,6 @@ class HydraRenderer {
       //   }
       // }
     })
-  }
-
-  // create main output canvas and add to screen
-  _initCanvas (canvas) {
-    if (canvas) {
-      this.canvas = canvas
-      this.width = canvas.width
-      this.height = canvas.height
-    } else {
-      this.canvas = document.createElement('canvas')
-      this.canvas.width = this.width
-      this.canvas.height = this.height
-      this.canvas.style.width = '100%'
-      this.canvas.style.height = '100%'
-      this.canvas.style.imageRendering = 'pixelated'
-      document.body.appendChild(this.canvas)
-    }
   }
 
   _initRegl () {
