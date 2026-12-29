@@ -2,14 +2,17 @@ import Webcam from './lib/webcam.js'
 import Screen from './lib/screenmedia.js'
 import { debugLog } from './lib/log.js'
 
-/** @import REGL from 'regl' */
+/** 
+ * @import REGL from 'regl' 
+ * @import {PatchBay} from './types.js'
+ **/
 class HydraSource {
   /**
    * @param {object} obj
    * @param {REGL.Regl} obj.regl
    * @param {number} obj.width
    * @param {number} obj.height
-   * @param {*} obj.pb
+   * @param {PatchBay=} obj.pb
    * @param {string=} obj.label
    */
   constructor ({ regl, width, height, pb, label = ""}) {
@@ -57,7 +60,6 @@ class HydraSource {
    * @returns {Promise<boolean>}
    */
   initCam (index, params) {
-    const self = this
     return this.promise = Webcam(index)
       .then(response => this.init({src: response.video, dynamic: true}, params))
       .catch(err => {console.log('could not get camera', err); return false})
@@ -111,11 +113,11 @@ class HydraSource {
    */   
   initStream (streamName, params) {
     //  console.log("initing stream!", streamName)
-    let self = this
     if (streamName && this.pb) {
+      const pb = this.pb;
       return this.promise = new Promise((resolve, reject) => {
-        this.pb.initSource(streamName)
-        this.pb.on('got video', function (nick, video) {
+        pb.initSource(streamName)
+        pb.on('got video', function (nick, video) {
           if (nick === streamName) {
             resolve(video);
           }
@@ -128,7 +130,12 @@ class HydraSource {
   }
 
   // index only relevant in atom-hydra + desktop apps
-  initScreen (index = 0, params) {
+  /**
+   * @param {number} _index 
+   * @param {REGL.Texture2DOptions=} params 
+   * @returns {Promise<boolean>}
+   */  
+  initScreen (_index = 0, params) {
     return this.promise = Screen()
       .then((response) => this.init({src: response.video, dynamic: true}, params))
       .catch(err => {console.log('could not get screen', err); return false})
@@ -179,8 +186,8 @@ class HydraSource {
   }
 
   clear () {
-    if (this.src && this.src.srcObject) {
-      if (this.src.srcObject.getTracks) {
+    if (this.src && 'srcObject' in this.src) {
+      if (this.src.srcObject && 'getTracks' in this.src.srcObject) {
         this.src.srcObject.getTracks().forEach(track => track.stop())
       }
     }

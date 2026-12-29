@@ -1,6 +1,6 @@
 
 /** 
- * @param {DisplayMediaStreamOptions} options 
+ * @param {DisplayMediaStreamOptions=} options 
  * 
  **/
 export default function (options) {

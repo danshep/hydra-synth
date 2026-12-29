@@ -40,6 +40,7 @@ export type Uniform = {
 
 import GeneratorFactory from "./generator-factory.js"
 import GlslSource from "./glsl-source.js"
+import { TextureImageData } from "regl"
 
 export type GeneratorFactoryArgs = Pick<GeneratorFactory, 'defaultUniforms'> & {
   defaultUniforms: GeneratorFactory['defaultUniforms'],
@@ -48,9 +49,9 @@ export type GeneratorFactoryArgs = Pick<GeneratorFactory, 'defaultUniforms'> & {
   changeListener?: GeneratorFactory['changeListener'],
 }
 
-//export type GlslSourceGenerator = (...args: any[]) => GlslSource
+export type GlslSourceGenerator = (...args: UserArgType[]) => GlslSource
 
-//export type GlslTransformFunction = (...args: any[]) => GlslSource
+export type GlslTransformFunction = (...args: UserArgType[]) => GlslSource
 
 export type GlslFunction = {
   name: string,
@@ -66,3 +67,9 @@ export type FormattedArg = {
 
 export type FormatArguments = (transform: GlslTransformDataCallData) => FormattedArg[]
 
+export type Canvas = HTMLCanvasElement //|OffscreenCanvas
+
+export type PatchBay = {
+  initSource: (streamName) => void,
+  on: (event: 'got video', callback: ((streamName: string, video: TextureImageData) => void)) => void,
+}

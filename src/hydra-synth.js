@@ -13,16 +13,12 @@ import { setDebug, debugLog } from './lib/log.js'
 import regl from 'regl'
 // const window = global.window
 
-
+/**
+ * @import {PatchBay, Canvas} from './types.js'
+ */
 
 const Mouse = MouseTools()
 // to do: add ability to pass in certain uniforms and transforms
-
-/**
- * Allow canvas to be either a canvas element of OffscreenCanvas.
- *  
- * @typedef {HTMLCanvasElement|OffscreenCanvas} Canvas 
- **/
 
 // create main output canvas and add to screen
 /**
@@ -57,9 +53,10 @@ class HydraRenderer {
    * @param {boolean=} obj.enableStreamCapture
    * @param {object=} obj.extendTransforms
    * @param {boolean=} obj.debug
+   * @param {PatchBay=} obj.pb
    */
   constructor ({
-    pb = null,
+    pb = undefined,
     width = 1280,
     height = 720,
     numSources = 4,
@@ -81,7 +78,7 @@ class HydraRenderer {
     this.pb = pb
 
     this.renderAll = false
-    this.detectAudio = detectAudio
+    this.detectAudio = detectAudio;
 
     ({canvas, width, height} = _initCanvas(canvas, width, height))
     this.canvas = canvas;
@@ -301,7 +298,7 @@ class HydraRenderer {
       //   'oes_texture_float',
       //   'oes_texture_float_linear'
      //]
-   })
+    })
 
     // This clears the color buffer to black and the depth buffer to 1
     this.regl.clear({
