@@ -220,4 +220,40 @@ describe('compiled fragment shaders', () => {
     assert.strictEqual(f.glsl(), 'blur(st,_tex_0)')
     assert.strictEqual(c.passes[0].glsl(), "osc(st)")
   })  
+
+  test('chain a function into a sampler2d', () => {
+    var c = new GlslFragGenerator()
+    var f = c.processTransforms([{
+      name: 'src',
+      userArgs: [
+        {transforms: [{
+          name: 'osc',
+          userArgs: [],
+          transform: {
+            name: 'osc',
+            type: 'src',
+            returnType: 'vec4',
+            fixedArgs: 1,
+            inputs: [
+              {type: 'vec2', name: '_st'},
+            ],
+            dependencies: ['src'],
+          }
+        }]}
+      ],
+      transform: {
+        name: 'src',
+        type: 'src',
+        returnType: 'vec4',
+        inputs: [
+          {type: 'vec2', name: '_st'},
+          {type: 'sampler2D', name: '_tex'}
+        ],
+        fixedArgs: 1,
+        dependencies: ['src'],
+      }
+    }])
+    assert.strictEqual(f.glsl(), 'src(st,_tex_0)')
+    assert.strictEqual(c.passes[0].glsl(), "osc(st)")
+  }) 
 })

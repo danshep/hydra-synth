@@ -286,15 +286,18 @@ ${transform.transform.glsl}
               chain.applyGlslFunction(new GlslFunction({name: 'src', returnType: 'vec4', args: [uniform.name]}))
               chain.dependencies.globalFunctions.push('src');
               chain.dependencies.uniforms.push(uniform);
-            } else {
+            } else {              
               chain = this.processTransforms(value.transforms);
             }
-            return {
-              name: this.unique(input.name),
-              type: input.type,
-              isUniform: false,
-              value: chain,
-            };
+            if(chain) {
+              console.log("here", chain.glsl());              
+              return {
+                name: input.name,
+                type: input.type,
+                isUniform: false,
+                value: chain,
+              };
+            }
           }
         }
         throw new Error(`${transform.name}() expected to receive a vec, texture or transform`)
@@ -309,22 +312,22 @@ ${transform.transform.glsl}
           }
         } else if('transforms' in value) {
           const chain = this.processTransforms(value.transforms);
-          const uniform = this.pushPass(chain);
+          const uniformvalue = this.pushPass(chain);
           return {
             name: this.unique(input.name),
             type: input.type,
-            isUniform: false,
-            value: uniform.value,            
+            isUniform: true,
+            value: uniformvalue,            
           }
         }
       }
-      //throw new Error(`${transform.name}() expects unknown argument type ${input.type}`)
-      return {
-        name: input.name,
-        type: input.type,
-        isUniform: false,
-        value: value
-      };
+      throw new Error(`${transform.name}() expects unknown argument type ${input.type}`)
+      // return {
+      //   name: input.name,
+      //   type: input.type,
+      //   isUniform: false,
+      //   value: value
+      // };
     })
   }
 }
