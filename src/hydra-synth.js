@@ -162,23 +162,31 @@ class HydraRenderer {
     return Promise.all(this.s.map((s) => s.ready()))
   }
 
+  /**
+   * @param {string} url 
+   * @returns {Promise<void>}
+   */
   loadScript(url = "") {
-   const p = new Promise((res, rej) => {
-     var script = document.createElement("script");
-     script.onload = function () {
-       debugLog(`loaded script ${url}`);
-       res();
-     };
-     script.onerror = (err) => {
-       console.log(`error loading script ${url}`, "log-error");
-       res()
-     };
-     script.src = url;
-     document.head.appendChild(script);
-   });
-   return p;
- }
+    return new Promise((res, rej) => {
+      var script = document.createElement("script");
+      script.onload = function () {
+        debugLog(`loaded script ${url}`);
+        res();
+      };
+      script.onerror = (err) => {
+        console.log(`error loading script ${url}`, "log-error");
+        //TODO: should this do a reject?
+        res()
+      };
+      script.src = url;
+      document.head.appendChild(script);
+    });
+  }
 
+  /**
+   * @param {number} width 
+   * @param {number} height 
+   */
   setResolution(width, height) {
   //  console.log(width, height)
     this.canvas.width = width

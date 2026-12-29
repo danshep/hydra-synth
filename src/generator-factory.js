@@ -7,7 +7,7 @@ import utilityFunctions from './glsl/utility-functions.js'
  * @import Output from './output.js'
  */
 class GeneratorFactory {
-  /** @type {Output} defaultOutput */
+  /** @type {{precision: string}} defaultOutput */
   defaultOutput;
   /** @type {any} */
   defaultUniforms;

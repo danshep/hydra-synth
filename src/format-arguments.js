@@ -46,25 +46,31 @@ export default function formatArguments(transform) {
     if (input.type === 'float') {
       if (typeof value === 'function') {
         const passedFunction = value;
-        value = (context, props, batchId) => {
-          try {
-            const val = passedFunction(props)
-            if (typeof val === 'number') {
-              return val
-            } else {
-              console.warn('function does not return a number', passedFunction)
+        return {
+          ...base, 
+          isUniform: true, 
+          value: (context, props, _batchId) => {
+            try {
+              const val = passedFunction(props)
+              if (typeof val === 'number') {
+                return val
+              } else {
+                console.warn('function does not return a number', passedFunction)
+              }
+              return input.default
+            } catch (e) {
+              console.warn('ERROR', e)
+              return input.default
             }
-            return input.default
-          } catch (e) {
-            console.warn('ERROR', e)
-            return input.default
           }
         }
-        return {...base, isUniform: true, value}
       } else if (value.constructor === Array) {
         const arrayValue = value;
-        value = (context, props, batchId) => arrayUtils.getValue(arrayValue)(props)
-        return {...base, isUniform: true, value}
+        return {
+          ...base, 
+          isUniform: true, 
+          value: (context, props, _batchId) => arrayUtils.getValue(arrayValue)(props)
+        }
       } else if (typeof value === 'number') {
         return {...base, value: ensure_decimal_dot(value)}
       } else {

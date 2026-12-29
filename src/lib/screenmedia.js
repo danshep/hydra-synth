@@ -1,4 +1,8 @@
 
+/** 
+ * @param {DisplayMediaStreamOptions} options 
+ * 
+ **/
 export default function (options) {
   return new Promise(function(resolve, reject) {
     //  async function startCapture(displayMediaOptions) {
@@ -9,6 +13,7 @@ export default function (options) {
         video.play()
         resolve({video: video})
       })
+    // TODO: should this just let this propogate?
     }).catch((err) => reject(err))
   })
 }

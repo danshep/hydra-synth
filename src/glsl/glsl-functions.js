@@ -72,7 +72,7 @@ const types = {
 }
 
 */
-/** @type {() => import("../generator-factory.d.ts").SetFunctionArg[]} */
+/** @type {() => import("../types.d.ts").SetFunctionArg[]} */
 export default () => [
   {
   name: 'noise',

@@ -2,11 +2,12 @@ import Output from "./output.js"
 
 export type SetFunctionArg = {
   name: string, 
-  type: 'src'|'coord'|'color'|'combine'|'util'|'combineCoord'|'colorf'|'renderpass', 
   glsl: string, 
-  inputs:? InputType[],
   dependencies?: string[]
-}
+} & (
+  {type: 'util' } |
+  {type: 'src'|'coord'|'color'|'combine'|'combineCoord'|'colorf'|'renderpass', inputs: InputType[]} 
+)
 
 export type GlslTransform = {
   name: string,
@@ -47,9 +48,9 @@ export type GeneratorFactoryArgs = Pick<GeneratorFactory, 'defaultUniforms'> & {
   changeListener?: GeneratorFactory['changeListener'],
 }
 
-export type GlslSourceGenerator = (...args: any[]) => GlslSource
+//export type GlslSourceGenerator = (...args: any[]) => GlslSource
 
-export type GlslTransformFunction = (...args: any[]) => GlslSource
+//export type GlslTransformFunction = (...args: any[]) => GlslSource
 
 export type GlslFunction = {
   name: string,
