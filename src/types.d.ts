@@ -11,13 +11,14 @@ export type SetFunctionArg = {
 
 export type GlslTransform = {
   name: string,
-  type: 'src'|'coord'|'color'|'combine'|'util'|'combineCoord'|'colorf'|'renderpass', 
-  glsl: string,
   returnType: string
   inputs: InputType[],
   dependencies: string[]
   fixedArgs: number,
-}
+} & (
+  { type: 'src'|'coord'|'color'|'combine'|'util'|'combineCoord'|'renderpass' } |
+  { type: 'colorf', glsl: string}
+)
 
 export type InputType = {
   default?: UserArgType,
@@ -32,9 +33,9 @@ export type GlslTransformDataCallData = {
   transform: GlslTransform,
   userArgs: UserArgType[],
 }
-export type Uniform = {
+export type Uniform<T extends UserArgType> = {
   name: string,
-  value: (context, props, batchId) => any,
+  value: (context, props, batchId) => T,
   type: string,
 }
 

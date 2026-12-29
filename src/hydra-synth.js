@@ -10,11 +10,12 @@ import ArrayUtils from './lib/array-utils.js'
 import Sandbox from './eval-sandbox.js'
 import Generator from './generator-factory.js'
 import { setDebug, debugLog } from './lib/log.js'
-import regl from 'regl'
+import REGL from 'regl'
+import HydraSource from './hydra-source.js'
 // const window = global.window
 
 /**
- * @import {PatchBay, Canvas} from './types.js'
+ * @import {PatchBay, Canvas, SetFunctionArg} from './types.js'
  */
 
 const Mouse = MouseTools()
@@ -38,6 +39,126 @@ function _initCanvas (canvas, width, height) {
     return {canvas, width, height}
   }
 }
+
+/**
+ * @param {Canvas} canvas
+ * @param {string} precision
+ */
+function _initRegl (canvas, precision) {
+  const regl = REGL({
+  //  profile: true,
+    canvas: canvas,
+    pixelRatio: 1//,
+    // extensions: [
+    //   'oes_texture_half_float',
+    //   'oes_texture_half_float_linear'
+    // ],
+    // optionalExtensions: [
+    //   'oes_texture_float',
+    //   'oes_texture_float_linear'
+    //]
+  })
+
+  // This clears the color buffer to black and the depth buffer to 1
+  regl.clear({
+    color: [0, 0, 0, 1]
+  })
+
+  const renderAll = regl({
+    frag: `
+    precision ${precision} float;
+    varying vec2 uv;
+    uniform sampler2D tex0;
+    uniform sampler2D tex1;
+    uniform sampler2D tex2;
+    uniform sampler2D tex3;
+
+    void main () {
+      vec2 st = vec2(1.0 - uv.x, uv.y);
+      st*= vec2(2);
+      vec2 q = floor(st).xy*(vec2(2.0, 1.0));
+      int quad = int(q.x) + int(q.y);
+      st.x += step(1., mod(st.y,2.0));
+      st.y += step(1., mod(st.x,2.0));
+      st = fract(st);
+      if(quad==0){
+        gl_FragColor = texture2D(tex0, st);
+      } else if(quad==1){
+        gl_FragColor = texture2D(tex1, st);
+      } else if (quad==2){
+        gl_FragColor = texture2D(tex2, st);
+      } else {
+        gl_FragColor = texture2D(tex3, st);
+      }
+
+    }
+    `,
+    vert: `
+    precision ${precision} float;
+    attribute vec2 position;
+    varying vec2 uv;
+
+    void main () {
+      uv = position;
+      gl_Position = vec4(1.0 - 2.0 * position, 0, 1);
+    }`,
+    attributes: {
+      position: [
+        [-2, 0],
+        [0, -2],
+        [2, 2]
+      ]
+    },
+    uniforms: {
+      tex0: regl.prop('tex0'),
+      tex1: regl.prop('tex1'),
+      tex2: regl.prop('tex2'),
+      tex3: regl.prop('tex3')
+    },
+    count: 3,
+    depth: { enable: false }
+  })
+
+  const renderFbo = regl({
+    frag: `
+    precision ${precision} float;
+    varying vec2 uv;
+    uniform vec2 resolution;
+    uniform sampler2D tex0;
+
+    void main () {
+      gl_FragColor = texture2D(tex0, vec2(1.0 - uv.x, uv.y));
+    }
+    `,
+    vert: `
+    precision ${precision} float;
+    attribute vec2 position;
+    varying vec2 uv;
+
+    void main () {
+      uv = position;
+      gl_Position = vec4(1.0 - 2.0 * position, 0, 1);
+    }`,
+    attributes: {
+      position: [
+        [-2, 0],
+        [0, -2],
+        [2, 2]
+      ]
+    },
+    uniforms: {
+      tex0: regl.prop('tex0'),
+      resolution: regl.prop('resolution')
+    },
+    count: 3,
+    depth: { enable: false }
+  })
+  return {regl, renderAll, renderFbo};
+}
+
+/**
+ * @template {object} PROPS
+ */
 class HydraRenderer {
 
   /**
@@ -51,9 +172,10 @@ class HydraRenderer {
    * @param {number=} obj.numOutputs
    * @param {boolean=} obj.detectAudio
    * @param {boolean=} obj.enableStreamCapture
-   * @param {object=} obj.extendTransforms
+   * @param {SetFunctionArg[] | SetFunctionArg=} obj.extendTransforms
    * @param {boolean=} obj.debug
    * @param {PatchBay=} obj.pb
+   * @param {string=} obj.precision
    */
   constructor ({
     pb = undefined,
@@ -67,7 +189,7 @@ class HydraRenderer {
     enableStreamCapture = true,
     canvas,
     precision,
-    extendTransforms = {}, // add your own functions on init
+    extendTransforms, // add your own functions on init
     debug = false // enable non-error console logging
   } = {}) {
 
@@ -88,7 +210,6 @@ class HydraRenderer {
     // boolean to store when to save screenshot
     this.saveFrame = false
 
-    //global.window.test = 'hi'
     // object that contains all properties that will be made available on the global context and during local evaluation
     this.synth = {
       time: 0,
@@ -108,7 +229,8 @@ class HydraRenderer {
       hush: this.hush.bind(this),
       tick: this.tick.bind(this),
       screencap:  () => { this.saveFrame = true },
-      loadScript: this.loadScript.bind(this)
+      loadScript: this.loadScript.bind(this),
+      ...(Object.fromEntries(this.o.map((o,index) => [`o${index}`, o]))),
     }
 
     this.timeSinceLastUpdate = 0
@@ -139,8 +261,18 @@ class HydraRenderer {
 
     this.generator = undefined
 
-    this._initRegl()
+    let {regl, renderAll, renderFbo} = _initRegl(canvas, precision);
+    this.regl = regl;
+    this.renderAll = renderAll;
+    this.renderFbo = renderFbo;
+
+    /** @type {Output<PROPS>[]} */
+    this.o = []
     this._initOutputs(numOutputs)
+    this.output = this.o[0];
+
+    /** @type {HydraSource[]} */
+    this.s = []
     this._initSources(numSources)
     this._generateGlslTransforms()
 
@@ -168,6 +300,9 @@ class HydraRenderer {
     this.sandbox.eval(code)
   }
 
+  /**
+   * @param {((blob: Blob) => void)=} callback 
+   */
   getScreenImage(callback) {
     this.imageCallback = callback
     this.saveFrame = true
@@ -239,7 +374,7 @@ class HydraRenderer {
      debugLog(this.canvas.width)
   }
 
-  canvasToImage (callback) {
+  canvasToImage () {
     const a = document.createElement('a')
     a.style.display = 'none'
 
@@ -283,141 +418,24 @@ class HydraRenderer {
     })
   }
 
-  _initRegl () {
-    this.regl = regl({
-    //  profile: true,
-      canvas: this.canvas,
-      pixelRatio: 1//,
-      // extensions: [
-      //   'oes_texture_half_float',
-      //   'oes_texture_half_float_linear'
-      // ],
-      // optionalExtensions: [
-      //   'oes_texture_float',
-      //   'oes_texture_float_linear'
-     //]
-    })
-
-    // This clears the color buffer to black and the depth buffer to 1
-    this.regl.clear({
-      color: [0, 0, 0, 1]
-    })
-
-    this.renderAll = this.regl({
-      frag: `
-      precision ${this.precision} float;
-      varying vec2 uv;
-      uniform sampler2D tex0;
-      uniform sampler2D tex1;
-      uniform sampler2D tex2;
-      uniform sampler2D tex3;
-
-      void main () {
-        vec2 st = vec2(1.0 - uv.x, uv.y);
-        st*= vec2(2);
-        vec2 q = floor(st).xy*(vec2(2.0, 1.0));
-        int quad = int(q.x) + int(q.y);
-        st.x += step(1., mod(st.y,2.0));
-        st.y += step(1., mod(st.x,2.0));
-        st = fract(st);
-        if(quad==0){
-          gl_FragColor = texture2D(tex0, st);
-        } else if(quad==1){
-          gl_FragColor = texture2D(tex1, st);
-        } else if (quad==2){
-          gl_FragColor = texture2D(tex2, st);
-        } else {
-          gl_FragColor = texture2D(tex3, st);
-        }
-
-      }
-      `,
-      vert: `
-      precision ${this.precision} float;
-      attribute vec2 position;
-      varying vec2 uv;
-
-      void main () {
-        uv = position;
-        gl_Position = vec4(1.0 - 2.0 * position, 0, 1);
-      }`,
-      attributes: {
-        position: [
-          [-2, 0],
-          [0, -2],
-          [2, 2]
-        ]
-      },
-      uniforms: {
-        tex0: this.regl.prop('tex0'),
-        tex1: this.regl.prop('tex1'),
-        tex2: this.regl.prop('tex2'),
-        tex3: this.regl.prop('tex3')
-      },
-      count: 3,
-      depth: { enable: false }
-    })
-
-    this.renderFbo = this.regl({
-      frag: `
-      precision ${this.precision} float;
-      varying vec2 uv;
-      uniform vec2 resolution;
-      uniform sampler2D tex0;
-
-      void main () {
-        gl_FragColor = texture2D(tex0, vec2(1.0 - uv.x, uv.y));
-      }
-      `,
-      vert: `
-      precision ${this.precision} float;
-      attribute vec2 position;
-      varying vec2 uv;
-
-      void main () {
-        uv = position;
-        gl_Position = vec4(1.0 - 2.0 * position, 0, 1);
-      }`,
-      attributes: {
-        position: [
-          [-2, 0],
-          [0, -2],
-          [2, 2]
-        ]
-      },
-      uniforms: {
-        tex0: this.regl.prop('tex0'),
-        resolution: this.regl.prop('resolution')
-      },
-      count: 3,
-      depth: { enable: false }
-    })
-  }
-
+  /** @param {number} numOutputs */
   _initOutputs (numOutputs) {
-    const self = this
-    this.o = (Array(numOutputs)).fill().map((el, index) => {
-      var o = new Output({
+    while(this.o.length + 1 < numOutputs) { 
+      const index = this.output.length;
+      this.o.push(new Output({
+        id: index,
         regl: this.regl,
         width: this.width,
         height: this.height,
         precision: this.precision,
         label: `o${index}`
-      })
-    //  o.render()
-      o.id = index
-      self.synth['o'+index] = o
-      return o
-    })
-
-    // set default output
-    this.output = this.o[0]
+      }))
+    }
   }
 
   /** @param {number} numSources */
   _initSources (numSources) {
-    this.s = []
-    for(var i = 0; i < numSources; i++) {
+    while(this.s.length < numSources) {
       this.createSource(i)
     }
   }
@@ -450,6 +468,7 @@ class HydraRenderer {
     this.synth.setFunction = this.generator.setFunction.bind(this.generator)
   }
 
+  /** @param {Output<PROPS>} output */
   _render (output) {
     if (output) {
       this.output = output

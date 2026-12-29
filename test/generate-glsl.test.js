@@ -185,7 +185,6 @@ describe('compiled fragment shaders', () => {
       transform: {
         name: 'scale',
         type: 'coord',
-        synth: synth,
         returnType: 'vec2',
         inputs: [
           {type: 'vec2', name: '_st'},

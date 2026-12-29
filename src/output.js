@@ -7,7 +7,7 @@
 class Output {
   /** @type {REGL.Regl} */
   regl;
-  /** @type {number} */
+  /** @type {string} */
   precision;
   /** @type {(props: PROPS) => void} */
   draw;
@@ -22,8 +22,9 @@ class Output {
   /** @type {number} */
   height;
 
-  /** @param {{regl: REGL.Regl, precision: number, label: string, width: number, height: number}} obj */
-  constructor({ regl, precision, label = "", width, height}) {
+  /** @param {{id: number, regl: REGL.Regl, precision: string, label: string, width: number, height: number}} obj */
+  constructor({ id, regl, precision, label = "", width, height}) {
+    this.id = id;
     this.regl = regl
     this.precision = precision
     this.label = label

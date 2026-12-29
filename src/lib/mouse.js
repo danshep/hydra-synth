@@ -4,14 +4,12 @@
  */
 // based on https://github.com/mikolalysenko/mouse-change
 
-export default mouseListen
-
 import mouse from './mouse-event.js'
 
 /**
  * @type {(...args: [MouseEventTarget,MouseCallback]|[MouseCallback]|[]) => Mouse}
  */
-function mouseListen(elementArg, callback) {
+export default function mouseListen(elementArg, callback) {
   if(typeof elementArg === 'function') {
     callback = elementArg;
     elementArg = undefined;
