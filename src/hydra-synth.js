@@ -304,7 +304,23 @@ class HydraRenderer {
    * @param {((blob: Blob) => void)=} callback 
    */
   getScreenImage(callback) {
-    this.imageCallback = callback
+    this.imageCallback = callback || ((blob)=> {
+      if(blob) {
+        const a = document.createElement('a')
+        a.style.display = 'none'
+        a.href = URL.createObjectURL(blob)
+        let d = new Date()
+        a.download = `hydra-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${d.getHours()}.${d.getMinutes()}.${d.getSeconds()}.png`
+        document.body.appendChild(a)
+
+        debugLog(a.href)
+        setTimeout(() => {
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(a.href);
+        }, 300);        
+        a.click()
+      }
+    });
     this.saveFrame = true
   }
 
@@ -375,27 +391,12 @@ class HydraRenderer {
   }
 
   canvasToImage () {
-    const a = document.createElement('a')
-    a.style.display = 'none'
-
-    let d = new Date()
-    a.download = `hydra-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${d.getHours()}.${d.getMinutes()}.${d.getSeconds()}.png`
-    document.body.appendChild(a)
-    var self = this
     this.canvas.toBlob( (blob) => {
         if(self.imageCallback){
           self.imageCallback(blob)
           delete self.imageCallback
-        } else {
-          a.href = URL.createObjectURL(blob)
-          debugLog(a.href)
-          a.click()
         }
     }, 'image/png')
-    setTimeout(() => {
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(a.href);
-    }, 300);
   }
 
   _initAudio () {
