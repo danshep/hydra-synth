@@ -42,6 +42,7 @@ export type Uniform<T extends UserArgType> = {
 import GeneratorFactory from "./generator-factory.js"
 import GlslSource from "./glsl-source.js"
 import { TextureImageData } from "regl"
+import { GlslChain } from "./generate-glsl.js"
 
 export type GeneratorFactoryArgs = Pick<GeneratorFactory, 'defaultUniforms'> & {
   defaultUniforms: GeneratorFactory['defaultUniforms'],
@@ -63,7 +64,7 @@ export type FormattedArg = {
   type: InputType['type'],
 } & (
   {isUniform: true} & Uniform |
-  {isUniform: false, value: string | {transforms: GlslTransformDataCallData[]} }
+  {isUniform: false, value: string | GlslChain }
 )
 
 export type FormatArguments = (transform: GlslTransformDataCallData) => FormattedArg[]

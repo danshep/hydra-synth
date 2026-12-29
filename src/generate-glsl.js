@@ -152,12 +152,11 @@ export class GlslFragGenerator {
       const returnType = transform.transform.returnType;
       const args = inputs.map((input) => {
         if (input.isUniform) {
-          const name = this.unique(input.name)
-          dependencies.uniforms.push({name, value: input.value, type: input.type})
-          return name;
+          dependencies.uniforms.push(input)
+          return input.name;
         } else if(typeof input.value === 'object') {        
           has_transform = true;
-          const newFunction = this.processTransforms(input.value.transforms);
+          const newFunction = input.value;
           dependencies.add(newFunction.dependencies);
           return newFunction.glsl();
         } else {
@@ -179,12 +178,10 @@ ${transform.transform.glsl}
     #undef CF
   }`);
       } else if(transform.transform.type == 'renderpass') {
-        // save the current chain to the passes, start a new chain at this point.        
-        const texname = this.unique('_tex'); //transform.transform.inputs[1].name);
-        const pass_index = this.passes.length;
-        dependencies.uniforms.push({name: texname, type: 'sampler2D', value: (context, props, batchId) => props.intermediateFbos[pass_index]})
+        const texname = this.unique('_tex');
+        const uniform_value = this.pushPass(chain);
+        dependencies.uniforms.push({name: texname, type: 'sampler2D', value: uniform_value})
         args.unshift(texname);
-        this.passes.push(chain);
         chain = new GlslChain(this);
       }
       chain.dependencies.add(dependencies);
@@ -198,17 +195,22 @@ ${transform.transform.glsl}
     return chain;
   }
 
+  /**
+   * @param {GlslChain} chain 
+   * @returns {Uniform<?>['value']}
+   */
+  pushPass(chain) {
+    // save the current chain to the passes, start a new chain at this point.        
+    const pass_index = this.passes.length;
+    this.passes.push(chain);
+    return (context, props, batchId) => props.intermediateFbos[pass_index];
+  }
+
   /** @type {import('./types.js').FormatArguments} */
   formatArguments(transform) {
     const defaultArgs = transform.transform.inputs.slice(transform.transform.fixedArgs)
     const userArgs = transform.userArgs
     return defaultArgs.map((input, index) => {
-      // if the user hasn't passed a value, fall back to default
-      const base = {
-        type: input.type, //
-        isUniform: false,
-        name: input.name
-      }  
       var value = userArgs.length > index ? userArgs[index] : input.default;
 
       if (typeof value === 'function' && value.isHydraFunction) {
@@ -226,7 +228,8 @@ ${transform.transform.glsl}
         if (typeof value === 'function') {
           const passedFunction = value;
           return {
-            ...base, 
+            name: this.unique(input.name),
+            type: input.type, 
             isUniform: true, 
             value: (context, props, _batchId) => {
               try {
@@ -246,38 +249,82 @@ ${transform.transform.glsl}
         } else if (value.constructor === Array) {
           const arrayValue = value;
           return {
-            ...base, 
+            name: this.unique(input.name),
+            type: input.type, 
             isUniform: true, 
             value: (context, props, _batchId) => arrayUtils.getValue(arrayValue)(props)
           }
         } else if (typeof value === 'number') {
-          return {...base, value: ensure_decimal_dot(value)}
+          return {
+            name: input.name,
+            type: input.type, 
+            isUniform: false, 
+            value:  ensure_decimal_dot(value)
+          }
         } else {
           throw new Error("${transform.name}() expected to receive a number")
         }
       } else if (input.type.startsWith('vec')) {
         if(typeof value === 'object') {
           if (Array.isArray(value)) {
-            return {...base, value: `${input.type}(${value.map(ensure_decimal_dot).join(', ')})` }
-          } else if( value.getTexture && input.type === 'vec4') {
-            return {...base, value: transform.synth.generators.src(value)};
-          } else if( value.transforms) {
-            return {...base, value: value};
+            return {
+              name: input.name,
+              type: input.type,
+              isUniform: false, 
+              value: `${input.type}(${value.map(ensure_decimal_dot).join(', ')})` 
+            }
+          } else if(input.type === 'vec4') {
+            var chain;
+            if( 'getTexture' in value) {
+              chain = new GlslChain(this);
+              const uniform = {
+                name: this.unique('tex'), 
+                type: 'sampler2D',
+                isUniform: true, 
+                value: () => (value.getTexture())
+              }
+              chain.applyGlslFunction(new GlslFunction({name: 'src', returnType: 'vec4', args: [uniform.name]}))
+              chain.dependencies.globalFunctions.push('src');
+              chain.dependencies.uniforms.push(uniform);
+            } else {
+              chain = this.processTransforms(value.transforms);
+            }
+            return {
+              name: this.unique(input.name),
+              type: input.type,
+              isUniform: false,
+              value: chain,
+            };
           }
         }
         throw new Error(`${transform.name}() expected to receive a vec, texture or transform`)
       } else if (input.type === 'sampler2D') {
         // typedArg.tex = typedArg.value
-        var x = value
-        if (!x || typeof x.getTexture !== 'function') {
-          throw new Error(`${transform.name}() expects a texture source (such as s0 or o0) for argument "${input.name}", but received ${x}`)
+        if('getTexture' in value) {
+          return {
+            name: this.unique(input.name), 
+            type: input.type,
+            isUniform: true, 
+            value: () => (value.getTexture())
+          }
+        } else if('transforms' in value) {
+          const chain = this.processTransforms(value.transforms);
+          const uniform = this.pushPass(chain);
+          return {
+            name: this.unique(input.name),
+            type: input.type,
+            isUniform: false,
+            value: uniform.value,            
+          }
         }
-        value = () => (x.getTexture())
-        return {...base, isUniform: true, value}
-      } else {
-        //throw new Error(`${transform.name}() expects unknown argument type ${input.type}`)
-        return {...base, value: value};
       }
+      //throw new Error(`${transform.name}() expects unknown argument type ${input.type}`)
+      return {
+        name: input.name,
+        type: input.type,
+        isUniform: false,
+        value: value
+      };
     })
   }
 }
