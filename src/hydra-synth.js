@@ -107,11 +107,9 @@ class HydraRenderer {
       afterUpdate: (dt) => {},// user defined function run after update
       hush: this.hush.bind(this),
       tick: this.tick.bind(this),
-      screencap:  () => { this.saveFrame = true }
+      screencap:  () => { this.saveFrame = true },
+      loadScript: this.loadScript.bind(this)
     }
-
-    if (makeGlobal) window.loadScript = this.loadScript
-
 
     this.timeSinceLastUpdate = 0
     this._time = 0 // for internal use, only to use for deciding when to render frames
