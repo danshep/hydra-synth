@@ -312,7 +312,7 @@ describe('compiled fragment shaders', () => {
     })
     const g = factory.generators
     verifyGsls(  
-      g.shape(3).rotate(0.2).flipMerge().scale(()=>1+Math.sin(time)/2),
+      g.shape(3).rotate(0.2).flipMerge().scale(()=>1+Math.sin(g.time)/2),
       "./colorf_flipmerge.glsl"
     )
   })

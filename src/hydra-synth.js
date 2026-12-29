@@ -19,6 +19,20 @@ const Mouse = MouseTools()
 // to do: add ability to pass in certain uniforms and transforms
 class HydraRenderer {
 
+  /**
+   * @param {object} obj
+   * @param {HTMLCanvasElement|OffscreenCanvas=} obj.canvas 
+   * @param {number=} obj.width,
+   * @param {number=} obj.height,
+   * @param {boolean=} obj.autoLoop
+   * @param {boolean=} obj.makeGlobal
+   * @param {number=} obj.numSources
+   * @param {number=} obj.numOutputs
+   * @param {boolean=} obj.detectAudio
+   * @param {boolean=} obj.enableStreamCapture
+   * @param {object=} obj.extendTransforms
+   * @param {boolean=} obj.debug
+   */
   constructor ({
     pb = null,
     width = 1280,
@@ -48,6 +62,9 @@ class HydraRenderer {
 
     this._initCanvas(canvas)
 
+    // boolean to store when to save screenshot
+    this.saveFrame = false
+
     //global.window.test = 'hi'
     // object that contains all properties that will be made available on the global context and during local evaluation
     this.synth = {
@@ -66,7 +83,8 @@ class HydraRenderer {
       update: (dt) => {},// user defined update function
       afterUpdate: (dt) => {},// user defined function run after update
       hush: this.hush.bind(this),
-      tick: this.tick.bind(this)
+      tick: this.tick.bind(this),
+      screencap:  () => { this.saveFrame = true }
     }
 
     if (makeGlobal) window.loadScript = this.loadScript
@@ -95,9 +113,6 @@ class HydraRenderer {
 
     this.extendTransforms = extendTransforms
 
-    // boolean to store when to save screenshot
-    this.saveFrame = false
-
     // if stream capture is enabled, this object contains the capture stream
     this.captureStream = null
 
@@ -107,10 +122,6 @@ class HydraRenderer {
     this._initOutputs(numOutputs)
     this._initSources(numSources)
     this._generateGlslTransforms()
-
-    this.synth.screencap = () => {
-      this.saveFrame = true
-    }
 
     if (enableStreamCapture) {
       try {

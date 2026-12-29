@@ -1,12 +1,15 @@
 //const transforms = require('./glsl-transforms.js')
 /** @import REGL from 'regl' */
 
+/**
+ * @template {object} PROPS
+ */
 class Output {
   /** @type {REGL.Regl} */
   regl;
   /** @type {number} */
   precision;
-  /** @type {(props: object) => void} */
+  /** @type {(props: PROPS) => void} */
   draw;
   /** @type {0 | 1} */
   pingPongIndex;
@@ -110,7 +113,7 @@ class Output {
     }
   }
 
-  /** @param {object} props */
+  /** @param {PROPS} props */
   tick(props) {
   //  console.log(props)
     this.draw(props)
