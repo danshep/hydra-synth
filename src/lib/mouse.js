@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * @import {MouseEventTarget,MouseCallback,Mouse, MouseEventLike} from "./mouse.js"
+ * @import {MouseEventTarget,MouseCallback,Mouse, MouseEventLike} from "./mouse-types.js"
  */
 // based on https://github.com/mikolalysenko/mouse-change
 
@@ -70,7 +70,7 @@ function mouseListen(elementArg, callback) {
       buttonState = nextButtons | 0
       x = nextX || 0
       y = nextY || 0
-      callback && callback(buttonState, x, y, mods)
+      if(callback) callback(buttonState, x, y, mods)
     }
   }
 
@@ -92,7 +92,7 @@ function mouseListen(elementArg, callback) {
       x = y = 0
       buttonState = 0
       mods.shift = mods.alt = mods.control = mods.meta = false
-      callback && callback(0, 0, 0, mods)
+      if(callback) callback(0, 0, 0, mods)
     }
   }
 
@@ -101,7 +101,7 @@ function mouseListen(elementArg, callback) {
    */
   function handleMods (ev) {
     if (updateMods(ev)) {
-      callback && callback(buttonState, x, y, mods)
+      if(callback) callback(buttonState, x, y, mods)
     }
   }
 

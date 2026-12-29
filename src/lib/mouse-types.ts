@@ -12,7 +12,7 @@ export type MouseCallback = (
   mods: MouseMods,
 ) => void;
 
-interface MouseEventLike {
+export interface MouseEventLike {
   buttons?: number;
   which?: number;
   button?: number;
