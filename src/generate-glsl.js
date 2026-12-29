@@ -24,7 +24,7 @@ export class GlslFunctionContext {
   glslFunctions;
   /** @type {string[]} */
   globalFunctions;
-  /** @type {Uniform[]} */
+  /** @type {Uniform<?>[]} */
   uniforms;
   /**
    * 
@@ -280,7 +280,7 @@ ${glslFunctions.join('\n')}
 
     gl_FragColor = ${fragColor};
   }`
-    /** @type {Record<string,Uniform['value']>} */
+    /** @type {Record<string,Uniform<?>['value']>} */
     const uniforms2 = Object.fromEntries(uniforms.map((u) => [u.name, u.value]))
     return {
       frag,

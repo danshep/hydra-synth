@@ -15,9 +15,7 @@ describe('compiled fragment shaders', () => {
   test('basic function', () => {
     var f = new GlslFragGenerator().processTransforms([{
       name: 'osc',
-      synth: {
-        generators: {}
-      },
+      userArgs: [],
       transform: {
         name: 'osc',
         type: 'src',
@@ -34,9 +32,7 @@ describe('compiled fragment shaders', () => {
   test('chain a scale function', () => {
     var f = new GlslFragGenerator().processTransforms([{
       name: 'osc',
-      synth: {
-        generators: {}
-      },
+      userArgs: [],
       transform: {
         name: 'osc',
         type: 'src',
@@ -50,9 +46,7 @@ describe('compiled fragment shaders', () => {
     },
     {
       name: 'scale',
-      synth: {
-        generators: {}
-      },
+      userArgs: [],
       transform: {
         name: 'scale',
         type: 'coord',
@@ -74,9 +68,6 @@ describe('compiled fragment shaders', () => {
     var f = new GlslFragGenerator().processTransforms([
     {
       name: 'osc',
-      synth: {
-        generators: {}
-      },
       userArgs: [],
       transform: {
         name: 'osc',
@@ -130,9 +121,6 @@ describe('compiled fragment shaders', () => {
     };
     var f = new GlslFragGenerator().processTransforms([{
       name: 'osc',
-      synth: {
-        generators: {}
-      },
       userArgs: [],
       transform: {
         name: 'osc',
@@ -147,7 +135,6 @@ describe('compiled fragment shaders', () => {
     },      
     {
       name: 'modulateScale',
-      synth: synth,
       userArgs: [
         {transforms: [{
           name: 'src',
@@ -179,7 +166,6 @@ describe('compiled fragment shaders', () => {
     },
     {
       name: 'scale',
-      synth: synth,
       userArgs: [
       ],
       transform: {
@@ -204,9 +190,7 @@ describe('compiled fragment shaders', () => {
     var c = new GlslFragGenerator()
     var f = c.processTransforms([{
       name: 'osc',
-      synth: {
-        generators: {}
-      },
+      userArgs: [],
       transform: {
         name: 'osc',
         type: 'src',
@@ -220,9 +204,7 @@ describe('compiled fragment shaders', () => {
     },
     {
       name: 'blur',
-      synth: {
-        generators: {}
-      },
+      userArgs: [],
       transform: {
         name: 'blur',
         type: 'renderpass',

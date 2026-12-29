@@ -115,7 +115,7 @@ class HydraSource {
     //  console.log("initing stream!", streamName)
     if (streamName && this.pb) {
       const pb = this.pb;
-      return this.promise = new Promise((resolve, reject) => {
+      return this.promise = new Promise((resolve, _reject) => {
         pb.initSource(streamName)
         pb.on('got video', function (nick, video) {
           if (nick === streamName) {
@@ -196,7 +196,8 @@ class HydraSource {
     this.promise = Promise.resolve(false);
   }
 
-  tick (time) {
+  /** @param {number} _time */
+  tick (_time) {
     //  console.log(this.src, this.tex.width, this.tex.height)
     if (this.src && this.dynamic === true) {
       if ('videoWidth' in this.src && this.src.videoWidth !== this.tex.width) {

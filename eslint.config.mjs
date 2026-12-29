@@ -23,6 +23,12 @@ export default defineConfig({
     //       "varsIgnorePattern": "^_",
     //       "caughtErrorsIgnorePattern": "^_"
         }
+    ],
+    "@typescript-eslint/ban-ts-comment": [
+      "error",
+      {
+        'ts-nocheck': "allow-with-description"
+      }
     ]
   }  
 })
