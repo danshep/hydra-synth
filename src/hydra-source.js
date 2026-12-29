@@ -198,20 +198,22 @@ class HydraSource {
 
   /** @param {number} _time */
   tick (_time) {
-    //  console.log(this.src, this.tex.width, this.tex.height)
+    //console.log(this.src, this.tex.width, this.tex.height)
     if (this.src && this.dynamic === true) {
-      if ('videoWidth' in this.src && this.src.videoWidth !== this.tex.width) {
-        debugLog(
-          this.src.videoWidth,
-          this.src.videoHeight,
-          this.tex.width,
-          this.tex.height
-        )
-        this.tex.resize(this.src.videoWidth, this.src.videoHeight)
-      }
-
-      if ('width' in this.src && this.src.width !== this.tex.width) {
-        this.tex.resize(this.src.width, this.src.height)
+      if ('videoWidth' in this.src ) {
+        if(this.src.videoWidth !== this.tex.width) {
+          debugLog(
+            this.src.videoWidth,
+            this.src.videoHeight,
+            this.tex.width,
+            this.tex.height
+          )
+          this.tex.resize(this.src.videoWidth, this.src.videoHeight)
+        }
+      } else if ('width' in this.src) {
+        if(this.src.width !== this.tex.width) {
+         this.tex.resize(this.src.width, this.src.height)
+        }
       }
 
       this.tex.subimage(this.src)

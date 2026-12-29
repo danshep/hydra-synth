@@ -210,6 +210,32 @@ class HydraRenderer {
     // boolean to store when to save screenshot
     this.saveFrame = false
 
+    // only allow valid precision options
+    let precisionOptions = ['lowp','mediump','highp']
+    if(precision && precisionOptions.includes(precision.toLowerCase())) {
+      this.precision = precision.toLowerCase()
+      //
+      // if(!precisionValid){
+      //   console.warn('[hydra-synth warning]\nConstructor was provided an invalid floating point precision value of "' + precision + '". Using default value of "mediump" instead.')
+      // }
+    } else {
+      let isIOS =
+    (/iPad|iPhone|iPod/.test(navigator.platform) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
+    !window.MSStream;
+      this.precision = isIOS ? 'highp' : 'mediump'
+    }
+
+    let {regl, renderAll, renderFbo} = _initRegl(canvas, this.precision);
+    this.regl = regl;
+    this.renderAll = renderAll;
+    this.renderFbo = renderFbo;
+
+    /** @type {Output<PROPS>[]} */
+    this.o = []
+    this._initOutputs(numOutputs)
+    this.output = this.o[0];
+
     // object that contains all properties that will be made available on the global context and during local evaluation
     this.synth = {
       time: 0,
@@ -236,40 +262,12 @@ class HydraRenderer {
     this.timeSinceLastUpdate = 0
     this._time = 0 // for internal use, only to use for deciding when to render frames
 
-    // only allow valid precision options
-    let precisionOptions = ['lowp','mediump','highp']
-    if(precision && precisionOptions.includes(precision.toLowerCase())) {
-      this.precision = precision.toLowerCase()
-      //
-      // if(!precisionValid){
-      //   console.warn('[hydra-synth warning]\nConstructor was provided an invalid floating point precision value of "' + precision + '". Using default value of "mediump" instead.')
-      // }
-    } else {
-      let isIOS =
-    (/iPad|iPhone|iPod/.test(navigator.platform) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
-    !window.MSStream;
-      this.precision = isIOS ? 'highp' : 'mediump'
-    }
-
-
-
     this.extendTransforms = extendTransforms
 
     // if stream capture is enabled, this object contains the capture stream
     this.captureStream = null
 
     this.generator = undefined
-
-    let {regl, renderAll, renderFbo} = _initRegl(canvas, precision);
-    this.regl = regl;
-    this.renderAll = renderAll;
-    this.renderFbo = renderFbo;
-
-    /** @type {Output<PROPS>[]} */
-    this.o = []
-    this._initOutputs(numOutputs)
-    this.output = this.o[0];
 
     /** @type {HydraSource[]} */
     this.s = []
@@ -422,7 +420,7 @@ class HydraRenderer {
   /** @param {number} numOutputs */
   _initOutputs (numOutputs) {
     while(this.o.length + 1 < numOutputs) { 
-      const index = this.output.length;
+      const index = this.o.length;
       this.o.push(new Output({
         id: index,
         regl: this.regl,
@@ -437,7 +435,7 @@ class HydraRenderer {
   /** @param {number} numSources */
   _initSources (numSources) {
     while(this.s.length < numSources) {
-      this.createSource(i)
+      this.createSource(this.s.length)
     }
   }
 
