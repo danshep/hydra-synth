@@ -160,6 +160,9 @@ export class GlslFragGenerator {
           dependencies.add(newFunction.dependencies);
           return newFunction.glsl();
         } else {
+          if(input.value.match(/st/)) {
+            has_transform = true;
+          }
           return input.value;
         }
       })
@@ -261,8 +264,8 @@ ${transform.transform.glsl}
             isUniform: false, 
             value:  ensure_decimal_dot(value)
           }
-        } else {
-          throw new Error("${transform.name}() expected to receive a number")
+        // } else {
+        //   throw new Error("${transform.name}() expected to receive a number")
         }
       } else if (input.type.startsWith('vec')) {
         if(typeof value === 'object') {
@@ -320,13 +323,13 @@ ${transform.transform.glsl}
           }
         }
       }
-      throw new Error(`${transform.name}() expects unknown argument type ${input.type}`)
-      // return {
-      //   name: input.name,
-      //   type: input.type,
-      //   isUniform: false,
-      //   value: value
-      // };
+      //throw new Error(`${transform.name}() expects unknown argument type ${input.type}`)
+      return {
+        name: input.name,
+        type: input.type,
+        isUniform: false,
+        value: value
+      };
     })
   }
 }
