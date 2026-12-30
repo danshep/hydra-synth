@@ -1,0 +1,1 @@
+{"ticks":50,"code":"await loadScript(\"https://cdn.jsdelivr.net/gh/geikha/hyper-hydra@latest/hydra-convolutions.js\")\n\nsharpenOnY(voronoi(),2,4)\n\t.blend(blur(o0,2).scale(.9).contrast(1.1),.6)\n\t.out(o0)\n"}
