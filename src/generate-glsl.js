@@ -289,8 +289,7 @@ ${transform.transform.glsl}
             } else {              
               chain = this.processTransforms(value.transforms);
             }
-            if(chain) {
-              console.log("here", chain.glsl());              
+            if(chain) {           
               return {
                 name: input.name,
                 type: input.type,
