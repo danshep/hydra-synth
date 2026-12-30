@@ -1,0 +1,1 @@
+{"ticks":36,"code":"text = \"Hydra ddd:)\"\narr = Array.from(text).map(char => {return char.charCodeAt()})\nresult = solid()\narr.forEach(ascii => {\n\tresult.add(\n\t\tshape(4,.2,.5).luma(.6,.3)\n      \t\t.color(1,0,0).hue(ascii/100)\n      \t\t.scrollX(.4+ascii/100)\n      \t\t.rotate(Math.PI*ascii/100)\n    \t,.4)\n})\nresult.out()"}

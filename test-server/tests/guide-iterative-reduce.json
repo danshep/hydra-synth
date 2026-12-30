@@ -1,0 +1,1 @@
+{"ticks":36,"code":"vs = [noise(), osc(), voronoi(), gradient()];\nresult = () => vs.reduce((prev,curr)=> {\n\treturn prev.diff(curr)\n\t},solid())\nresult().out()"}

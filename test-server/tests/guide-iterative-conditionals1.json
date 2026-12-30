@@ -1,0 +1,1 @@
+{"ticks":36,"code":"hueChange = () => {\n    if(time%10 < 3)\n        return time/2\n    else\n        return 0\n}\nosc(20,.1,2.6)\n\t.modulate(osc(20).rotate(Math.PI/2),.3)\n\t.hue(hueChange)\n\t.out()"}

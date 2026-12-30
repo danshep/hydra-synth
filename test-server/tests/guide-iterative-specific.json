@@ -1,0 +1,1 @@
+{"ticks":36,"code":"feedbacks = (q) => {\n    result = noise(4).luma(-.1);\n    for(i = 1; i<q; i++)\n        result.modulate(src(o0).scale(1/(i)),.03*i)\n    return result;\n}\nfeedbacks(5)\n    .out()"}

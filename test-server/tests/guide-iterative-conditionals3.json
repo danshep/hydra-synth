@@ -1,0 +1,1 @@
+{"ticks":36,"code":"// 'nest' is only a creative, arbitrary name\nnest = (freq,div) => {\n  \tnest = osc(freq,.02); step = Math.PI*2/div\n\tfor(i = 1; i<div; i++){\n      r = i*step;\n      nextOsc = osc(freq,.02).rotate(r);\n      if(r<Math.PI) nextOsc.invert();\n      nest.diff(nextOsc);\n      if(i%2==0) nest.colorama(.06)\n    }\n  \treturn nest;\n}\nnest(15,6).out()"}
