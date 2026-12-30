@@ -3616,7 +3616,7 @@ class HydraRenderer {
 
   /** @param {number} numOutputs */
   _initOutputs(numOutputs) {
-    while (this.o.length + 1 < numOutputs) {
+    while (this.o.length < numOutputs) {
       const index = this.o.length;
       this.o.push(new _output.default({
         id: index,
