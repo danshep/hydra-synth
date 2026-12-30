@@ -1105,145 +1105,7 @@ class EvalSandbox {
 }
 var _default = exports.default = EvalSandbox;
 
-},{"./lib/array-utils.js":20,"./lib/sandbox.js":26}],11:[function(require,module,exports){
-"use strict";
-
-Object.defineProperty(exports, "__esModule", {
-  value: true
-});
-exports.default = formatArguments;
-var _arrayUtils = _interopRequireDefault(require("./lib/array-utils.js"));
-function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
-// [WIP] how to treat different dimensions (?)
-const DEFAULT_CONVERSIONS = {
-  float: {
-    'vec4': {
-      name: 'sum',
-      args: [[1, 1, 1, 1]]
-    },
-    'vec2': {
-      name: 'sum',
-      args: [[1, 1]]
-    }
-  }
-};
-const ensure_decimal_dot = val => {
-  val = val.toString();
-  if (val.indexOf('.') < 0) {
-    val += '.';
-  }
-  return val;
-};
-
-/** @type {import('./types.js').FormatArguments} */
-function formatArguments(transform) {
-  const defaultArgs = transform.transform.inputs.slice(transform.transform.fixedArgs);
-  const userArgs = transform.userArgs;
-  const {
-    generators
-  } = transform.synth;
-  const {
-    src
-  } = generators; // depends on synth having src() function
-  return defaultArgs.map((input, index) => {
-    // if the user hasn't passed a value, fall back to default
-    const base = {
-      type: input.type,
-      //
-      isUniform: false,
-      name: input.name
-    };
-    var value = userArgs.length > index ? userArgs[index] : input.default;
-    if (typeof value === 'function' && value.isHydraFunction) {
-      const name = value.hydraFunctionName;
-      throw new Error(`${transform.name}() received the hydra function ${name} without parentheses for argument "${input.name}" - did you mean ${name}()?`);
-    }
-    if (input.type === 'vec4') {
-      if (!(value.transforms || value.getTexture)) {
-        throw new Error("Arguments must be a texture or GlslSource");
-      }
-    }
-    if (input.type === 'float') {
-      if (typeof value === 'function') {
-        const passedFunction = value;
-        value = (context, props, batchId) => {
-          try {
-            const val = passedFunction(props);
-            if (typeof val === 'number') {
-              return val;
-            } else {
-              console.warn('function does not return a number', passedFunction);
-            }
-            return input.default;
-          } catch (e) {
-            console.warn('ERROR', e);
-            return input.default;
-          }
-        };
-        return {
-          ...base,
-          isUniform: true,
-          value
-        };
-      } else if (value.constructor === Array) {
-        const arrayValue = value;
-        value = (context, props, batchId) => _arrayUtils.default.getValue(arrayValue)(props);
-        return {
-          ...base,
-          isUniform: true,
-          value
-        };
-      } else if (typeof value === 'number') {
-        return {
-          ...base,
-          value: ensure_decimal_dot(value)
-        };
-      } else {
-        throw new Error("${transform.name}() expected to receive a number");
-      }
-    } else if (input.type.startsWith('vec')) {
-      if (typeof value === 'object') {
-        if (Array.isArray(value)) {
-          return {
-            ...base,
-            value: `${input.type}(${value.map(ensure_decimal_dot).join(', ')})`
-          };
-        } else if (value.getTexture && input.type === 'vec4') {
-          return {
-            ...base,
-            value: src(value)
-          };
-        } else if (value.transforms) {
-          return {
-            ...base,
-            value: value
-          };
-        }
-      }
-      throw new Error(`${transform.name}() expected to receive a vec, texture or transform`);
-    } else if (input.type === 'sampler2D') {
-      // typedArg.tex = typedArg.value
-      var x = value;
-      if (!x || typeof x.getTexture !== 'function') {
-        throw new Error(`${transform.name}() expects a texture source (such as s0 or o0) for argument "${input.name}", but received ${x}`);
-      }
-      value = () => x.getTexture();
-      return {
-        ...base,
-        isUniform: true,
-        value
-      };
-    } else {
-      //throw new Error(`${transform.name}() expects unknown argument type ${input.type}`)
-      return {
-        ...base,
-        value: value
-      };
-    }
-  });
-}
-
-},{"./lib/array-utils.js":20}],12:[function(require,module,exports){
+},{"./lib/array-utils.js":19,"./lib/sandbox.js":25}],11:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -1251,7 +1113,6 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.GlslFunctionContext = exports.GlslFunction = exports.GlslFragGenerator = exports.GlslChain = void 0;
 exports.default = _default;
-var _formatArguments = _interopRequireDefault(require("./format-arguments.js"));
 var _arrayUtils = _interopRequireDefault(require("./lib/array-utils.js"));
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
 /**
@@ -1272,12 +1133,24 @@ function _default(transforms, synth) {
   compiler.passes.push(finalChain);
   return compiler.passes.map(pass => pass.toPass(synth));
 }
+
+/** 
+ * @param {number} num
+ * @return {string}
+ **/
+const ensure_decimal_dot = num => {
+  var str = num.toString();
+  if (str.indexOf('.') < 0) {
+    str += '.';
+  }
+  return str;
+};
 class GlslFunctionContext {
   /** @type {string[]} */
   glslFunctions;
   /** @type {string[]} */
   globalFunctions;
-  /** @type {Uniform[]} */
+  /** @type {Uniform<?>[]} */
   uniforms;
   /**
    * 
@@ -1398,20 +1271,15 @@ class GlslFragGenerator {
         globalFunctions: [...transform.transform.dependencies]
       });
       dependencies.globalFunctions.unshift(...transform.transform.dependencies);
-      const inputs = (0, _formatArguments.default)(transform);
+      const inputs = this.formatArguments(transform);
       const returnType = transform.transform.returnType;
       const args = inputs.map(input => {
         if (input.isUniform) {
-          const name = this.unique(input.name);
-          dependencies.uniforms.push({
-            name,
-            value: input.value,
-            type: input.type
-          });
-          return name;
+          dependencies.uniforms.push(input);
+          return input.name;
         } else if (typeof input.value === 'object') {
           has_transform = true;
-          const newFunction = this.processTransforms(input.value.transforms);
+          const newFunction = input.value;
           dependencies.add(newFunction.dependencies);
           return newFunction.glsl();
         } else {
@@ -1433,16 +1301,14 @@ ${transform.transform.glsl}
     #undef CF
   }`);
       } else if (transform.transform.type == 'renderpass') {
-        // save the current chain to the passes, start a new chain at this point.        
-        const texname = this.unique('_tex'); //transform.transform.inputs[1].name);
-        const pass_index = this.passes.length;
+        const texname = this.unique('_tex');
+        const uniform_value = this.pushPass(chain);
         dependencies.uniforms.push({
           name: texname,
           type: 'sampler2D',
-          value: (context, props, batchId) => props.intermediateFbos[pass_index]
+          value: uniform_value
         });
         args.unshift(texname);
-        this.passes.push(chain);
         chain = new GlslChain(this);
       }
       chain.dependencies.add(dependencies);
@@ -1454,6 +1320,142 @@ ${transform.transform.glsl}
       }));
     });
     return chain;
+  }
+
+  /**
+   * @param {GlslChain} chain 
+   * @returns {Uniform<?>['value']}
+   */
+  pushPass(chain) {
+    // save the current chain to the passes, start a new chain at this point.        
+    const pass_index = this.passes.length;
+    this.passes.push(chain);
+    return (context, props, batchId) => props.intermediateFbos[pass_index];
+  }
+
+  /** @type {import('./types.js').FormatArguments} */
+  formatArguments(transform) {
+    const defaultArgs = transform.transform.inputs.slice(transform.transform.fixedArgs);
+    const userArgs = transform.userArgs;
+    return defaultArgs.map((input, index) => {
+      var value = userArgs.length > index ? userArgs[index] : input.default;
+      if (typeof value === 'function' && value.isHydraFunction) {
+        const name = value.hydraFunctionName;
+        throw new Error(`${transform.name}() received the hydra function ${name} without parentheses for argument "${input.name}" - did you mean ${name}()?`);
+      }
+      if (input.type === 'vec4') {
+        if (!(value.transforms || value.getTexture)) {
+          throw new Error("Arguments must be a texture or GlslSource");
+        }
+      }
+      if (input.type === 'float') {
+        if (typeof value === 'function') {
+          const passedFunction = value;
+          return {
+            name: this.unique(input.name),
+            type: input.type,
+            isUniform: true,
+            value: (context, props, _batchId) => {
+              try {
+                const val = passedFunction(props);
+                if (typeof val === 'number') {
+                  return val;
+                } else {
+                  console.warn('function does not return a number', passedFunction);
+                }
+                return input.default;
+              } catch (e) {
+                console.warn('ERROR', e);
+                return input.default;
+              }
+            }
+          };
+        } else if (value.constructor === Array) {
+          const arrayValue = value;
+          return {
+            name: this.unique(input.name),
+            type: input.type,
+            isUniform: true,
+            value: (context, props, _batchId) => _arrayUtils.default.getValue(arrayValue)(props)
+          };
+        } else if (typeof value === 'number') {
+          return {
+            name: input.name,
+            type: input.type,
+            isUniform: false,
+            value: ensure_decimal_dot(value)
+          };
+        } else {
+          throw new Error("${transform.name}() expected to receive a number");
+        }
+      } else if (input.type.startsWith('vec')) {
+        if (typeof value === 'object') {
+          if (Array.isArray(value)) {
+            return {
+              name: input.name,
+              type: input.type,
+              isUniform: false,
+              value: `${input.type}(${value.map(ensure_decimal_dot).join(', ')})`
+            };
+          } else if (input.type === 'vec4') {
+            var chain;
+            if ('getTexture' in value) {
+              chain = new GlslChain(this);
+              const uniform = {
+                name: this.unique('tex'),
+                type: 'sampler2D',
+                isUniform: true,
+                value: () => value.getTexture()
+              };
+              chain.applyGlslFunction(new GlslFunction({
+                name: 'src',
+                returnType: 'vec4',
+                args: [uniform.name]
+              }));
+              chain.dependencies.globalFunctions.push('src');
+              chain.dependencies.uniforms.push(uniform);
+            } else {
+              chain = this.processTransforms(value.transforms);
+            }
+            if (chain) {
+              return {
+                name: input.name,
+                type: input.type,
+                isUniform: false,
+                value: chain
+              };
+            }
+          }
+        }
+        throw new Error(`${transform.name}() expected to receive a vec, texture or transform`);
+      } else if (input.type === 'sampler2D') {
+        // typedArg.tex = typedArg.value
+        if ('getTexture' in value) {
+          return {
+            name: this.unique(input.name),
+            type: input.type,
+            isUniform: true,
+            value: () => value.getTexture()
+          };
+        } else if ('transforms' in value) {
+          const chain = this.processTransforms(value.transforms);
+          const uniformvalue = this.pushPass(chain);
+          return {
+            name: this.unique(input.name),
+            type: input.type,
+            isUniform: true,
+            value: uniformvalue
+          };
+        }
+      }
+      throw new Error(`${transform.name}() expects unknown argument type ${input.type}`);
+      // return {
+      //   name: input.name,
+      //   type: input.type,
+      //   isUniform: false,
+      //   value: value
+      // };
+    });
   }
 }
 exports.GlslFragGenerator = GlslFragGenerator;
@@ -1551,7 +1553,7 @@ ${glslFunctions.join('\n')}
 
     gl_FragColor = ${fragColor};
   }`;
-    /** @type {Record<string,Uniform['value']>} */
+    /** @type {Record<string,Uniform<?>['value']>} */
     const uniforms2 = Object.fromEntries(uniforms.map(u => [u.name, u.value]));
     return {
       frag,
@@ -1561,7 +1563,7 @@ ${glslFunctions.join('\n')}
 }
 exports.GlslChain = GlslChain;
 
-},{"./format-arguments.js":11,"./lib/array-utils.js":20}],13:[function(require,module,exports){
+},{"./lib/array-utils.js":19}],12:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -1577,7 +1579,7 @@ function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e
  * @import Output from './output.js'
  */
 class GeneratorFactory {
-  /** @type {Output} defaultOutput */
+  /** @type {{precision: string}} defaultOutput */
   defaultOutput;
   /** @type {any} */
   defaultUniforms;
@@ -1870,7 +1872,7 @@ class GlslTransformBase {
 }
 var _default = exports.default = GeneratorFactory;
 
-},{"./glsl-source.js":14,"./glsl/glsl-functions.js":15,"./glsl/utility-functions.js":16}],14:[function(require,module,exports){
+},{"./glsl-source.js":13,"./glsl/glsl-functions.js":14,"./glsl/utility-functions.js":15}],13:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -1948,7 +1950,7 @@ class GlslSource {
 }
 var _default = exports.default = GlslSource;
 
-},{"./generate-glsl.js":12}],15:[function(require,module,exports){
+},{"./generate-glsl.js":11}],14:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -2029,7 +2031,7 @@ const types = {
 }
 
 */
-/** @type {() => import("../generator-factory.d.ts").SetFunctionArg[]} */
+/** @type {() => import("../types.d.ts").SetFunctionArg[]} */
 var _default = () => [{
   name: 'noise',
   type: 'src',
@@ -2802,7 +2804,7 @@ var _default = () => [{
 }];
 exports.default = _default;
 
-},{}],16:[function(require,module,exports){
+},{}],15:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -2925,7 +2927,7 @@ var _default = () => [{
 }];
 exports.default = _default;
 
-},{}],17:[function(require,module,exports){
+},{}],16:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -2936,14 +2938,17 @@ var _webcam = _interopRequireDefault(require("./lib/webcam.js"));
 var _screenmedia = _interopRequireDefault(require("./lib/screenmedia.js"));
 var _log = require("./lib/log.js");
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
-/** @import REGL from 'regl' */
+/** 
+ * @import REGL from 'regl' 
+ * @import {PatchBay} from './types.js'
+ **/
 class HydraSource {
   /**
    * @param {object} obj
    * @param {REGL.Regl} obj.regl
    * @param {number} obj.width
    * @param {number} obj.height
-   * @param {*} obj.pb
+   * @param {PatchBay=} obj.pb
    * @param {string=} obj.label
    */
   constructor({
@@ -3003,7 +3008,6 @@ class HydraSource {
    * @returns {Promise<boolean>}
    */
   initCam(index, params) {
-    const self = this;
     return this.promise = (0, _webcam.default)(index).then(response => this.init({
       src: response.video,
       dynamic: true
@@ -3067,11 +3071,11 @@ class HydraSource {
    */
   initStream(streamName, params) {
     //  console.log("initing stream!", streamName)
-    let self = this;
     if (streamName && this.pb) {
-      return this.promise = new Promise((resolve, reject) => {
-        this.pb.initSource(streamName);
-        this.pb.on('got video', function (nick, video) {
+      const pb = this.pb;
+      return this.promise = new Promise((resolve, _reject) => {
+        pb.initSource(streamName);
+        pb.on('got video', function (nick, video) {
           if (nick === streamName) {
             resolve(video);
           }
@@ -3087,7 +3091,12 @@ class HydraSource {
   }
 
   // index only relevant in atom-hydra + desktop apps
-  initScreen(index = 0, params) {
+  /**
+   * @param {number} _index 
+   * @param {REGL.Texture2DOptions=} params 
+   * @returns {Promise<boolean>}
+   */
+  initScreen(_index = 0, params) {
     return this.promise = (0, _screenmedia.default)().then(response => this.init({
       src: response.video,
       dynamic: true
@@ -3141,8 +3150,8 @@ class HydraSource {
     this.height = height;
   }
   clear() {
-    if (this.src && this.src.srcObject) {
-      if (this.src.srcObject.getTracks) {
+    if (this.src && 'srcObject' in this.src) {
+      if (this.src.srcObject && 'getTracks' in this.src.srcObject) {
         this.src.srcObject.getTracks().forEach(track => track.stop());
       }
     }
@@ -3152,15 +3161,20 @@ class HydraSource {
     });
     this.promise = Promise.resolve(false);
   }
-  tick(time) {
-    //  console.log(this.src, this.tex.width, this.tex.height)
+
+  /** @param {number} _time */
+  tick(_time) {
+    //console.log(this.src, this.tex.width, this.tex.height)
     if (this.src && this.dynamic === true) {
-      if ('videoWidth' in this.src && this.src.videoWidth !== this.tex.width) {
-        (0, _log.debugLog)(this.src.videoWidth, this.src.videoHeight, this.tex.width, this.tex.height);
-        this.tex.resize(this.src.videoWidth, this.src.videoHeight);
-      }
-      if ('width' in this.src && this.src.width !== this.tex.width) {
-        this.tex.resize(this.src.width, this.src.height);
+      if ('videoWidth' in this.src) {
+        if (this.src.videoWidth !== this.tex.width) {
+          (0, _log.debugLog)(this.src.videoWidth, this.src.videoHeight, this.tex.width, this.tex.height);
+          this.tex.resize(this.src.videoWidth, this.src.videoHeight);
+        }
+      } else if ('width' in this.src) {
+        if (this.src.width !== this.tex.width) {
+          this.tex.resize(this.src.width, this.src.height);
+        }
       }
       this.tex.subimage(this.src);
     }
@@ -3171,7 +3185,7 @@ class HydraSource {
 }
 var _default = exports.default = HydraSource;
 
-},{"./lib/log.js":23,"./lib/screenmedia.js":27,"./lib/webcam.js":29}],18:[function(require,module,exports){
+},{"./lib/log.js":22,"./lib/screenmedia.js":26,"./lib/webcam.js":28}],17:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -3194,11 +3208,176 @@ function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e
 
 // const window = global.window
 
+/**
+ * @import {PatchBay, Canvas, SetFunctionArg} from './types.js'
+ */
+
 const Mouse = (0, _mouse.default)();
 // to do: add ability to pass in certain uniforms and transforms
+
+// create main output canvas and add to screen
+/**
+ * @type { (...args: [Canvas,any,any]|[undefined,number,number]) => {canvas: Canvas, width: number, height: number} }
+ */
+function _initCanvas(canvas, width, height) {
+  if (canvas) {
+    return {
+      canvas,
+      width: canvas.width,
+      height: canvas.height
+    };
+  } else {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.imageRendering = 'pixelated';
+    document.body.appendChild(canvas);
+    return {
+      canvas,
+      width,
+      height
+    };
+  }
+}
+
+/**
+ * @param {Canvas} canvas
+ * @param {string} precision
+ */
+function _initRegl(canvas, precision) {
+  const regl = (0, _regl.default)({
+    //  profile: true,
+    canvas: canvas,
+    pixelRatio: 1 //,
+    // extensions: [
+    //   'oes_texture_half_float',
+    //   'oes_texture_half_float_linear'
+    // ],
+    // optionalExtensions: [
+    //   'oes_texture_float',
+    //   'oes_texture_float_linear'
+    //]
+  });
+
+  // This clears the color buffer to black and the depth buffer to 1
+  regl.clear({
+    color: [0, 0, 0, 1]
+  });
+  const renderAll = regl({
+    frag: `
+    precision ${precision} float;
+    varying vec2 uv;
+    uniform sampler2D tex0;
+    uniform sampler2D tex1;
+    uniform sampler2D tex2;
+    uniform sampler2D tex3;
+
+    void main () {
+      vec2 st = vec2(1.0 - uv.x, uv.y);
+      st*= vec2(2);
+      vec2 q = floor(st).xy*(vec2(2.0, 1.0));
+      int quad = int(q.x) + int(q.y);
+      st.x += step(1., mod(st.y,2.0));
+      st.y += step(1., mod(st.x,2.0));
+      st = fract(st);
+      if(quad==0){
+        gl_FragColor = texture2D(tex0, st);
+      } else if(quad==1){
+        gl_FragColor = texture2D(tex1, st);
+      } else if (quad==2){
+        gl_FragColor = texture2D(tex2, st);
+      } else {
+        gl_FragColor = texture2D(tex3, st);
+      }
+
+    }
+    `,
+    vert: `
+    precision ${precision} float;
+    attribute vec2 position;
+    varying vec2 uv;
+
+    void main () {
+      uv = position;
+      gl_Position = vec4(1.0 - 2.0 * position, 0, 1);
+    }`,
+    attributes: {
+      position: [[-2, 0], [0, -2], [2, 2]]
+    },
+    uniforms: {
+      tex0: regl.prop('tex0'),
+      tex1: regl.prop('tex1'),
+      tex2: regl.prop('tex2'),
+      tex3: regl.prop('tex3')
+    },
+    count: 3,
+    depth: {
+      enable: false
+    }
+  });
+  const renderFbo = regl({
+    frag: `
+    precision ${precision} float;
+    varying vec2 uv;
+    uniform vec2 resolution;
+    uniform sampler2D tex0;
+
+    void main () {
+      gl_FragColor = texture2D(tex0, vec2(1.0 - uv.x, uv.y));
+    }
+    `,
+    vert: `
+    precision ${precision} float;
+    attribute vec2 position;
+    varying vec2 uv;
+
+    void main () {
+      uv = position;
+      gl_Position = vec4(1.0 - 2.0 * position, 0, 1);
+    }`,
+    attributes: {
+      position: [[-2, 0], [0, -2], [2, 2]]
+    },
+    uniforms: {
+      tex0: regl.prop('tex0'),
+      resolution: regl.prop('resolution')
+    },
+    count: 3,
+    depth: {
+      enable: false
+    }
+  });
+  return {
+    regl,
+    renderAll,
+    renderFbo
+  };
+}
+
+/**
+ * @template {object} PROPS
+ */
 class HydraRenderer {
+  /**
+   * @param {object} obj
+   * @param {Canvas=} obj.canvas 
+   * @param {number=} obj.width,
+   * @param {number=} obj.height,
+   * @param {boolean=} obj.autoLoop
+   * @param {boolean=} obj.makeGlobal
+   * @param {number=} obj.numSources
+   * @param {number=} obj.numOutputs
+   * @param {boolean=} obj.detectAudio
+   * @param {boolean=} obj.enableStreamCapture
+   * @param {SetFunctionArg[] | SetFunctionArg=} obj.extendTransforms
+   * @param {boolean=} obj.debug
+   * @param {PatchBay=} obj.pb
+   * @param {string=} obj.precision
+   */
   constructor({
-    pb = null,
+    pb = undefined,
     width = 1280,
     height = 720,
     numSources = 4,
@@ -3209,20 +3388,53 @@ class HydraRenderer {
     enableStreamCapture = true,
     canvas,
     precision,
-    extendTransforms = {},
+    extendTransforms,
     // add your own functions on init
     debug = false // enable non-error console logging
   } = {}) {
     (0, _log.setDebug)(debug);
     _arrayUtils.default.init();
     this.pb = pb;
-    this.width = width;
-    this.height = height;
     this.renderAll = false;
     this.detectAudio = detectAudio;
-    this._initCanvas(canvas);
+    ({
+      canvas,
+      width,
+      height
+    } = _initCanvas(canvas, width, height));
+    this.canvas = canvas;
+    this.height = height;
+    this.width = width;
 
-    //global.window.test = 'hi'
+    // boolean to store when to save screenshot
+    this.saveFrame = false;
+
+    // only allow valid precision options
+    let precisionOptions = ['lowp', 'mediump', 'highp'];
+    if (precision && precisionOptions.includes(precision.toLowerCase())) {
+      this.precision = precision.toLowerCase();
+      //
+      // if(!precisionValid){
+      //   console.warn('[hydra-synth warning]\nConstructor was provided an invalid floating point precision value of "' + precision + '". Using default value of "mediump" instead.')
+      // }
+    } else {
+      let isIOS = (/iPad|iPhone|iPod/.test(navigator.platform) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) && !window.MSStream;
+      this.precision = isIOS ? 'highp' : 'mediump';
+    }
+    let {
+      regl,
+      renderAll,
+      renderFbo
+    } = _initRegl(canvas, this.precision);
+    this.regl = regl;
+    this.renderAll = renderAll;
+    this.renderFbo = renderFbo;
+
+    /** @type {Output<PROPS>[]} */
+    this.o = [];
+    this._initOutputs(numOutputs);
+    this.output = this.o[0];
+
     // object that contains all properties that will be made available on the global context and during local evaluation
     this.synth = {
       time: 0,
@@ -3242,39 +3454,26 @@ class HydraRenderer {
       afterUpdate: dt => {},
       // user defined function run after update
       hush: this.hush.bind(this),
-      tick: this.tick.bind(this)
+      tick: this.tick.bind(this),
+      screencap: () => {
+        this.saveFrame = true;
+      },
+      loadScript: this.loadScript.bind(this),
+      ...Object.fromEntries(this.o.map((o, index) => [`o${index}`, o]))
     };
-    if (makeGlobal) window.loadScript = this.loadScript;
     this.timeSinceLastUpdate = 0;
     this._time = 0; // for internal use, only to use for deciding when to render frames
 
-    // only allow valid precision options
-    let precisionOptions = ['lowp', 'mediump', 'highp'];
-    if (precision && precisionOptions.includes(precision.toLowerCase())) {
-      this.precision = precision.toLowerCase();
-      //
-      // if(!precisionValid){
-      //   console.warn('[hydra-synth warning]\nConstructor was provided an invalid floating point precision value of "' + precision + '". Using default value of "mediump" instead.')
-      // }
-    } else {
-      let isIOS = (/iPad|iPhone|iPod/.test(navigator.platform) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) && !window.MSStream;
-      this.precision = isIOS ? 'highp' : 'mediump';
-    }
     this.extendTransforms = extendTransforms;
-
-    // boolean to store when to save screenshot
-    this.saveFrame = false;
 
     // if stream capture is enabled, this object contains the capture stream
     this.captureStream = null;
     this.generator = undefined;
-    this._initRegl();
-    this._initOutputs(numOutputs);
+
+    /** @type {HydraSource[]} */
+    this.s = [];
     this._initSources(numSources);
     this._generateGlslTransforms();
-    this.synth.screencap = () => {
-      this.saveFrame = true;
-    };
     if (enableStreamCapture) {
       try {
         this.captureStream = this.canvas.captureStream(25);
@@ -3291,11 +3490,32 @@ class HydraRenderer {
     // final argument is properties that the user can set, all others are treated as read-only
     this.sandbox = new _evalSandbox.default(this.synth, makeGlobal, ['speed', 'update', 'afterUpdate', 'bpm', 'fps']);
   }
+
+  /** @param {string} code */
   eval(code) {
     this.sandbox.eval(code);
   }
+
+  /**
+   * @param {((blob: Blob) => void)=} callback 
+   */
   getScreenImage(callback) {
-    this.imageCallback = callback;
+    this.imageCallback = callback || (blob => {
+      if (blob) {
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = URL.createObjectURL(blob);
+        let d = new Date();
+        a.download = `hydra-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${d.getHours()}.${d.getMinutes()}.${d.getSeconds()}.png`;
+        document.body.appendChild(a);
+        (0, _log.debugLog)(a.href);
+        setTimeout(() => {
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(a.href);
+        }, 300);
+        a.click();
+      }
+    });
     this.saveFrame = true;
   }
   hush() {
@@ -3319,8 +3539,13 @@ class HydraRenderer {
   ready() {
     return Promise.all(this.s.map(s => s.ready()));
   }
+
+  /**
+   * @param {string} url 
+   * @returns {Promise<void>}
+   */
   loadScript(url = "") {
-    const p = new Promise((res, rej) => {
+    return new Promise((res, rej) => {
       var script = document.createElement("script");
       script.onload = function () {
         (0, _log.debugLog)(`loaded script ${url}`);
@@ -3328,13 +3553,18 @@ class HydraRenderer {
       };
       script.onerror = err => {
         console.log(`error loading script ${url}`, "log-error");
+        //TODO: should this do a reject?
         res();
       };
       script.src = url;
       document.head.appendChild(script);
     });
-    return p;
   }
+
+  /**
+   * @param {number} width 
+   * @param {number} height 
+   */
   setResolution(width, height) {
     //  console.log(width, height)
     this.canvas.width = width;
@@ -3353,27 +3583,13 @@ class HydraRenderer {
     this.regl._refresh();
     (0, _log.debugLog)(this.canvas.width);
   }
-  canvasToImage(callback) {
-    const a = document.createElement('a');
-    a.style.display = 'none';
-    let d = new Date();
-    a.download = `hydra-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${d.getHours()}.${d.getMinutes()}.${d.getSeconds()}.png`;
-    document.body.appendChild(a);
-    var self = this;
+  canvasToImage() {
     this.canvas.toBlob(blob => {
       if (self.imageCallback) {
         self.imageCallback(blob);
         delete self.imageCallback;
-      } else {
-        a.href = URL.createObjectURL(blob);
-        (0, _log.debugLog)(a.href);
-        a.click();
       }
     }, 'image/png');
-    setTimeout(() => {
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(a.href);
-    }, 300);
   }
   _initAudio() {
     const that = this;
@@ -3395,151 +3611,25 @@ class HydraRenderer {
     });
   }
 
-  // create main output canvas and add to screen
-  _initCanvas(canvas) {
-    if (canvas) {
-      this.canvas = canvas;
-      this.width = canvas.width;
-      this.height = canvas.height;
-    } else {
-      this.canvas = document.createElement('canvas');
-      this.canvas.width = this.width;
-      this.canvas.height = this.height;
-      this.canvas.style.width = '100%';
-      this.canvas.style.height = '100%';
-      this.canvas.style.imageRendering = 'pixelated';
-      document.body.appendChild(this.canvas);
-    }
-  }
-  _initRegl() {
-    this.regl = (0, _regl.default)({
-      //  profile: true,
-      canvas: this.canvas,
-      pixelRatio: 1 //,
-      // extensions: [
-      //   'oes_texture_half_float',
-      //   'oes_texture_half_float_linear'
-      // ],
-      // optionalExtensions: [
-      //   'oes_texture_float',
-      //   'oes_texture_float_linear'
-      //]
-    });
-
-    // This clears the color buffer to black and the depth buffer to 1
-    this.regl.clear({
-      color: [0, 0, 0, 1]
-    });
-    this.renderAll = this.regl({
-      frag: `
-      precision ${this.precision} float;
-      varying vec2 uv;
-      uniform sampler2D tex0;
-      uniform sampler2D tex1;
-      uniform sampler2D tex2;
-      uniform sampler2D tex3;
-
-      void main () {
-        vec2 st = vec2(1.0 - uv.x, uv.y);
-        st*= vec2(2);
-        vec2 q = floor(st).xy*(vec2(2.0, 1.0));
-        int quad = int(q.x) + int(q.y);
-        st.x += step(1., mod(st.y,2.0));
-        st.y += step(1., mod(st.x,2.0));
-        st = fract(st);
-        if(quad==0){
-          gl_FragColor = texture2D(tex0, st);
-        } else if(quad==1){
-          gl_FragColor = texture2D(tex1, st);
-        } else if (quad==2){
-          gl_FragColor = texture2D(tex2, st);
-        } else {
-          gl_FragColor = texture2D(tex3, st);
-        }
-
-      }
-      `,
-      vert: `
-      precision ${this.precision} float;
-      attribute vec2 position;
-      varying vec2 uv;
-
-      void main () {
-        uv = position;
-        gl_Position = vec4(1.0 - 2.0 * position, 0, 1);
-      }`,
-      attributes: {
-        position: [[-2, 0], [0, -2], [2, 2]]
-      },
-      uniforms: {
-        tex0: this.regl.prop('tex0'),
-        tex1: this.regl.prop('tex1'),
-        tex2: this.regl.prop('tex2'),
-        tex3: this.regl.prop('tex3')
-      },
-      count: 3,
-      depth: {
-        enable: false
-      }
-    });
-    this.renderFbo = this.regl({
-      frag: `
-      precision ${this.precision} float;
-      varying vec2 uv;
-      uniform vec2 resolution;
-      uniform sampler2D tex0;
-
-      void main () {
-        gl_FragColor = texture2D(tex0, vec2(1.0 - uv.x, uv.y));
-      }
-      `,
-      vert: `
-      precision ${this.precision} float;
-      attribute vec2 position;
-      varying vec2 uv;
-
-      void main () {
-        uv = position;
-        gl_Position = vec4(1.0 - 2.0 * position, 0, 1);
-      }`,
-      attributes: {
-        position: [[-2, 0], [0, -2], [2, 2]]
-      },
-      uniforms: {
-        tex0: this.regl.prop('tex0'),
-        resolution: this.regl.prop('resolution')
-      },
-      count: 3,
-      depth: {
-        enable: false
-      }
-    });
-  }
+  /** @param {number} numOutputs */
   _initOutputs(numOutputs) {
-    const self = this;
-    this.o = Array(numOutputs).fill().map((el, index) => {
-      var o = new _output.default({
+    while (this.o.length + 1 < numOutputs) {
+      const index = this.o.length;
+      this.o.push(new _output.default({
+        id: index,
         regl: this.regl,
         width: this.width,
         height: this.height,
         precision: this.precision,
         label: `o${index}`
-      });
-      //  o.render()
-      o.id = index;
-      self.synth['o' + index] = o;
-      return o;
-    });
-
-    // set default output
-    this.output = this.o[0];
+      }));
+    }
   }
 
   /** @param {number} numSources */
   _initSources(numSources) {
-    this.s = [];
-    for (var i = 0; i < numSources; i++) {
-      this.createSource(i);
+    while (this.s.length < numSources) {
+      this.createSource(this.s.length);
     }
   }
 
@@ -3579,6 +3669,8 @@ class HydraRenderer {
     });
     this.synth.setFunction = this.generator.setFunction.bind(this.generator);
   }
+
+  /** @param {Output<PROPS>} output */
   _render(output) {
     if (output) {
       this.output = output;
@@ -3655,7 +3747,7 @@ class HydraRenderer {
 }
 var _default = exports.default = HydraRenderer;
 
-},{"./eval-sandbox.js":10,"./generator-factory.js":13,"./hydra-source.js":17,"./lib/array-utils.js":20,"./lib/audio.js":21,"./lib/log.js":23,"./lib/mouse.js":25,"./lib/video-recorder.js":28,"./output.js":30,"raf-loop":6,"regl":8}],19:[function(require,module,exports){
+},{"./eval-sandbox.js":10,"./generator-factory.js":12,"./hydra-source.js":16,"./lib/array-utils.js":19,"./lib/audio.js":20,"./lib/log.js":22,"./lib/mouse.js":24,"./lib/video-recorder.js":27,"./output.js":29,"raf-loop":6,"regl":8}],18:[function(require,module,exports){
 "use strict";
 
 var _hydraSynth = _interopRequireDefault(require("./hydra-synth.js"));
@@ -3665,7 +3757,7 @@ function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e
 // export default Synth
 module.exports = _hydraSynth.default;
 
-},{"./hydra-synth.js":18}],20:[function(require,module,exports){
+},{"./hydra-synth.js":17}],19:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -3677,6 +3769,7 @@ function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e
 // WIP utils for working with arrays
 // Possibly should be integrated with lfo extension, etc.
 // to do: transform time rather than array values, similar to working with coordinates in hydra
+// @ts-nocheck Manual type declaration
 
 var map = (num, in_min, in_max, out_min, out_max) => {
   return (num - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
@@ -3763,7 +3856,7 @@ var _default = exports.default = {
   }
 };
 
-},{"./easing-functions.js":22}],21:[function(require,module,exports){
+},{"./easing-functions.js":21}],20:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -3970,7 +4063,7 @@ class Audio {
 }
 var _default = exports.default = Audio;
 
-},{"meyda":3}],22:[function(require,module,exports){
+},{"meyda":3}],21:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -3978,6 +4071,7 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.default = void 0;
 // from https://gist.github.com/gre/1650294
+/** @type {Record<string,(t: number) => number>} */
 var _default = exports.default = {
   // no easing, no acceleration
   linear: function (t) {
@@ -4037,7 +4131,7 @@ var _default = exports.default = {
   }
 };
 
-},{}],23:[function(require,module,exports){
+},{}],22:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -4056,7 +4150,7 @@ function debugLog(...messages) {
   if (enabled) console.log(...messages);
 }
 
-},{}],24:[function(require,module,exports){
+},{}],23:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -4117,21 +4211,21 @@ function mouseRelativeY(ev) {
 mouse.y = mouseRelativeY;
 var _default = exports.default = mouse;
 
-},{}],25:[function(require,module,exports){
+},{}],24:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.default = void 0;
+exports.default = mouseListen;
 var _mouseEvent = _interopRequireDefault(require("./mouse-event.js"));
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
 // @ts-check
 /**
- * @import {MouseEventTarget,MouseCallback,Mouse, MouseEventLike} from "./mouse.js"
+ * @import {MouseEventTarget,MouseCallback,Mouse, MouseEventLike} from "./mouse-types.js"
  */
 // based on https://github.com/mikolalysenko/mouse-change
-var _default = exports.default = mouseListen;
+
 /**
  * @type {(...args: [MouseEventTarget,MouseCallback]|[MouseCallback]|[]) => Mouse}
  */
@@ -4191,7 +4285,7 @@ function mouseListen(elementArg, callback) {
       buttonState = nextButtons | 0;
       x = nextX || 0;
       y = nextY || 0;
-      callback && callback(buttonState, x, y, mods);
+      if (callback) callback(buttonState, x, y, mods);
     }
   }
 
@@ -4206,7 +4300,7 @@ function mouseListen(elementArg, callback) {
       x = y = 0;
       buttonState = 0;
       mods.shift = mods.alt = mods.control = mods.meta = false;
-      callback && callback(0, 0, 0, mods);
+      if (callback) callback(0, 0, 0, mods);
     }
   }
 
@@ -4215,7 +4309,7 @@ function mouseListen(elementArg, callback) {
    */
   function handleMods(ev) {
     if (updateMods(ev)) {
-      callback && callback(buttonState, x, y, mods);
+      if (callback) callback(buttonState, x, y, mods);
     }
   }
 
@@ -4322,7 +4416,7 @@ function mouseListen(elementArg, callback) {
   };
 }
 
-},{"./mouse-event.js":24}],26:[function(require,module,exports){
+},{"./mouse-event.js":23}],25:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -4360,13 +4454,17 @@ var _default = parent => {
 };
 exports.default = _default;
 
-},{}],27:[function(require,module,exports){
+},{}],26:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
 exports.default = _default;
+/** 
+ * @param {DisplayMediaStreamOptions=} options 
+ * 
+ **/
 function _default(options) {
   return new Promise(function (resolve, reject) {
     //  async function startCapture(displayMediaOptions) {
@@ -4379,11 +4477,12 @@ function _default(options) {
           video: video
         });
       });
+      // TODO: should this just let this propogate?
     }).catch(err => reject(err));
   });
 }
 
-},{}],28:[function(require,module,exports){
+},{}],27:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -4473,7 +4572,7 @@ class VideoRecorder {
 }
 var _default = exports.default = VideoRecorder;
 
-},{"./log.js":23}],29:[function(require,module,exports){
+},{"./log.js":22}],28:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -4514,7 +4613,7 @@ function _default(deviceId) {
   }).catch(console.log.bind(console));
 }
 
-},{}],30:[function(require,module,exports){
+},{}],29:[function(require,module,exports){
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -4524,12 +4623,15 @@ exports.default = void 0;
 //const transforms = require('./glsl-transforms.js')
 /** @import REGL from 'regl' */
 
+/**
+ * @template {object} PROPS
+ */
 class Output {
   /** @type {REGL.Regl} */
   regl;
-  /** @type {number} */
+  /** @type {string} */
   precision;
-  /** @type {(props: object) => void} */
+  /** @type {(props: PROPS) => void} */
   draw;
   /** @type {0 | 1} */
   pingPongIndex;
@@ -4542,14 +4644,16 @@ class Output {
   /** @type {number} */
   height;
 
-  /** @param {{regl: REGL.Regl, precision: number, label: string, width: number, height: number}} obj */
+  /** @param {{id: number, regl: REGL.Regl, precision: string, label: string, width: number, height: number}} obj */
   constructor({
+    id,
     regl,
     precision,
     label = "",
     width,
     height
   }) {
+    this.id = id;
     this.regl = regl;
     this.precision = precision;
     this.label = label;
@@ -4637,7 +4741,7 @@ class Output {
     };
   }
 
-  /** @param {object} props */
+  /** @param {PROPS} props */
   tick(props) {
     //  console.log(props)
     this.draw(props);
@@ -4658,5 +4762,5 @@ class Output {
 }
 var _default = exports.default = Output;
 
-},{}]},{},[19])(19)
+},{}]},{},[18])(18)
 });
