@@ -1,0 +1,1 @@
+{"ticks":36,"code":"sqrt = (n) => {\n\tif(n<0) n*=-1; //if negative, multiply by -1\n  \treturn Math.sqrt(n)\n}\nnoise(2)\n\t.diff(noise(2).scale(()=>sqrt(Math.sin(time/2))))\n\t.out()"}
